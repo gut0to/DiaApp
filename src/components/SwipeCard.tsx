@@ -1,0 +1,254 @@
+import * as Haptics from 'expo-haptics';
+import { useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  Extrapolation,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { rotuloDoGesto } from '@/domain/acoes';
+import type { Gesto, TipoBloco } from '@/domain/types';
+import { raio, useCores } from '@/theme';
+
+export interface SwipeCardRef {
+  /** Lança o card na direção do gesto (usado pelos botões). */
+  lancar(gesto: Gesto): void;
+}
+
+const LIMIAR = 110;
+const VELOCIDADE = 900;
+const MOLA = { damping: 18, stiffness: 220 };
+
+function direcaoDe(x: number, y: number, limiar: number): Gesto | null {
+  'worklet';
+  const ax = Math.abs(x);
+  const ay = Math.abs(y);
+  if (Math.max(ax, ay) < limiar) return null;
+  if (ax >= ay) return x > 0 ? 'direita' : 'esquerda';
+  return y > 0 ? 'baixo' : 'cima';
+}
+
+function vibrarLimiar() {
+  void Haptics.selectionAsync();
+}
+
+export function SwipeCard({
+  ref,
+  tipo,
+  frente,
+  verso,
+  onDecidir,
+  desabilitado,
+}: {
+  ref?: Ref<SwipeCardRef>;
+  tipo: TipoBloco;
+  frente: ReactNode;
+  /** Verso (palavra: significado e exemplo). Toque vira o card. */
+  verso?: ReactNode;
+  onDecidir: (gesto: Gesto) => void;
+  desabilitado?: boolean;
+}) {
+  const c = useCores();
+  const { width: W, height: H } = useWindowDimensions();
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const passou = useSharedValue<Gesto | null>(null);
+  const giro = useSharedValue(0);
+  const [virado, setVirado] = useState(false);
+
+  function concluir(gesto: Gesto) {
+    void Haptics.notificationAsync(
+      gesto === 'direita' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning,
+    );
+    onDecidir(gesto);
+  }
+
+  function alternarVirado() {
+    if (!verso) return;
+    const novo = !virado;
+    setVirado(novo);
+    giro.set(withTiming(novo ? 1 : 0, { duration: 320 }));
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }
+
+  const alvo = (g: Gesto) => {
+    'worklet';
+    if (g === 'esquerda') return { x: -W * 1.4, y: 0 };
+    if (g === 'direita') return { x: W * 1.4, y: 0 };
+    if (g === 'cima') return { x: 0, y: -H };
+    return { x: 0, y: H };
+  };
+
+  useImperativeHandle(ref, () => ({
+    lancar(gesto: Gesto) {
+      if (desabilitado) return;
+      const a = alvo(gesto);
+      tx.set(withTiming(a.x, { duration: 240 }));
+      ty.set(
+        withTiming(a.y, { duration: 240 }, (fim) => {
+          'worklet';
+          if (fim) scheduleOnRN(concluir, gesto);
+        }),
+      );
+    },
+  }));
+
+  const pan = usePanGesture({
+    enabled: !desabilitado,
+    onUpdate: (e) => {
+      'worklet';
+      tx.value = e.translationX;
+      ty.value = e.translationY;
+      const d = direcaoDe(e.translationX, e.translationY, LIMIAR);
+      if (d !== passou.value) {
+        passou.value = d;
+        if (d) scheduleOnRN(vibrarLimiar);
+      }
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      let d = direcaoDe(e.translationX, e.translationY, LIMIAR);
+      if (!d) {
+        const porVelocidade = direcaoDe(e.velocityX, e.velocityY, VELOCIDADE);
+        if (porVelocidade && direcaoDe(e.translationX, e.translationY, 30) === porVelocidade) d = porVelocidade;
+      }
+      passou.value = null;
+      if (!d) {
+        tx.value = withSpring(0, MOLA);
+        ty.value = withSpring(0, MOLA);
+        return;
+      }
+      const a = alvo(d);
+      const final = d;
+      tx.value = withTiming(a.x, { duration: 200 });
+      ty.value = withTiming(a.y, { duration: 200 }, (fim) => {
+        'worklet';
+        if (fim) scheduleOnRN(concluir, final);
+      });
+    },
+  });
+
+  const tap = useTapGesture({
+    enabled: !desabilitado && !!verso,
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(alternarVirado);
+    },
+  });
+
+  const gesto = useCompetingGestures(pan, tap);
+
+  const estiloCard = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: tx.value },
+      { translateY: ty.value },
+      { rotate: `${interpolate(tx.value, [-W, W], [-10, 10], Extrapolation.CLAMP)}deg` },
+    ],
+  }));
+
+  const estiloFrente = useAnimatedStyle(() => ({
+    transform: [{ perspective: 900 }, { rotateY: `${giro.value * 180}deg` }],
+    opacity: giro.value < 0.5 ? 1 : 0,
+  }));
+  const estiloVerso = useAnimatedStyle(() => ({
+    transform: [{ perspective: 900 }, { rotateY: `${giro.value * 180 - 180}deg` }],
+    opacity: giro.value >= 0.5 ? 1 : 0,
+  }));
+
+  const faceBase = [estilos.face, { backgroundColor: c.superficie, borderColor: c.borda }];
+
+  return (
+    <GestureDetector gesture={gesto}>
+      <Animated.View style={[estilos.card, estiloCard]}>
+        <Animated.View style={[...faceBase, estiloFrente]}>{frente}</Animated.View>
+        {verso ? <Animated.View style={[...faceBase, estilos.verso, estiloVerso]}>{verso}</Animated.View> : null}
+        {(['cima', 'esquerda', 'direita', 'baixo'] as const).map((g) => (
+          <Selo key={g} gesto={g} tipo={tipo} cor={c.acoes[g]} tx={tx} ty={ty} />
+        ))}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/** Selo da ação que aparece no card conforme ele se aproxima do limiar. */
+function Selo({
+  gesto,
+  tipo,
+  cor,
+  tx,
+  ty,
+}: {
+  gesto: Gesto;
+  tipo: TipoBloco;
+  cor: string;
+  tx: SharedValue<number>;
+  ty: SharedValue<number>;
+}) {
+  const estilo = useAnimatedStyle(() => {
+    const x = tx.value;
+    const y = ty.value;
+    const horizontal = Math.abs(x) >= Math.abs(y);
+    let p = 0;
+    if (gesto === 'direita' && horizontal) p = x;
+    else if (gesto === 'esquerda' && horizontal) p = -x;
+    else if (gesto === 'baixo' && !horizontal) p = y;
+    else if (gesto === 'cima' && !horizontal) p = -y;
+    return {
+      opacity: interpolate(p, [20, LIMIAR], [0, 1], Extrapolation.CLAMP),
+      transform: [{ scale: interpolate(p, [20, LIMIAR], [0.85, 1], Extrapolation.CLAMP) }],
+    };
+  });
+  const posicao =
+    gesto === 'direita'
+      ? estilos.seloEsquerda
+      : gesto === 'esquerda'
+        ? estilos.seloDireita
+        : gesto === 'cima'
+          ? estilos.seloBaixo
+          : estilos.seloTopo;
+  return (
+    <Animated.View pointerEvents="none" style={[estilos.selo, posicao, { borderColor: cor }, estilo]}>
+      <Text style={[estilos.seloTexto, { color: cor }]}>{rotuloDoGesto(gesto, tipo)}</Text>
+    </Animated.View>
+  );
+}
+
+export function CardConteudo({ children }: { children: ReactNode }) {
+  return <View style={estilos.conteudo}>{children}</View>;
+}
+
+const estilos = StyleSheet.create({
+  card: { width: '100%', aspectRatio: 0.78, maxHeight: 520 },
+  face: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: raio.card,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    backfaceVisibility: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  verso: {},
+  conteudo: { flex: 1, padding: 28, justifyContent: 'center' },
+  selo: {
+    position: 'absolute',
+    borderWidth: 2.5,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  seloTexto: { fontSize: 20, fontWeight: '800', letterSpacing: 0.2 },
+  seloEsquerda: { top: 28, left: 24 },
+  seloDireita: { top: 28, right: 24 },
+  seloTopo: { top: 28, alignSelf: 'center' },
+  seloBaixo: { bottom: 28, alignSelf: 'center' },
+});
