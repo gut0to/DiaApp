@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# documentação de planejamento (fica só local)
+docs/
+CLAUDE.md
+PROMPT-INICIAL.md
+AGENTS.md
+.claude/
