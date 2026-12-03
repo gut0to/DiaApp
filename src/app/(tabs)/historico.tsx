@@ -37,7 +37,9 @@ export default function HistoricoTela() {
       return () => {
         ativo = false;
       };
-    }, [eventosDoDia]),
+      // Recarrega quando o dia ganha eventos novos.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [eventosDoDia.length]),
   );
 
   function alternar(dia: string) {
@@ -55,7 +57,7 @@ export default function HistoricoTela() {
       keyExtractor={(d) => d.dia}
       ListHeaderComponent={<Cabecalho titulo="Histórico" />}
       ListEmptyComponent={
-        dias ? <Vazio titulo="Ainda sem histórico" texto="O que você decidir nos cards aparece aqui, dia a dia." /> : null
+        dias ? <Vazio titulo="Ainda sem histórico" texto="O que você decidir nos cards aparece aqui, dia a dia." /> : undefined
       }
       renderItem={({ item }) => {
         const aberto = abertos.has(item.dia) || (item.dia === hoje && abertos.size === 0);

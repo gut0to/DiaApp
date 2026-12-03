@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ActionSheetIOS, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,7 +26,7 @@ export default function EditarBlocoTela() {
   const c = useCores();
   const hoje = useApp((s) => s.estado.dia);
   const [texto, setTexto] = useState('');
-  const campo = useRef<TextInput>(null);
+  const campo = useRef<ComponentRef<typeof TextInput>>(null);
 
   if (!bloco) {
     return (
