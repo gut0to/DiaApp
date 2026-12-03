@@ -1,0 +1,104 @@
+import { blocoAtivoEm, diaDaSemana } from './dia';
+import type { Bloco, EstadoDoDia, InstanteISO, ItemDoDia, Origem, Subtarefa } from './types';
+
+export interface CardDaFila {
+  subtarefa: Subtarefa;
+  bloco: Bloco;
+  item: ItemDoDia;
+  /** Adiado que já venceu e voltou ao topo. */
+  voltouDoAdiamento: boolean;
+}
+
+const GRUPO_ORIGEM: Record<Origem, number> = {
+  rotina: 0,
+  sobra: 1,
+  pontual: 2,
+  naoHojeOntem: 3,
+  aprendizado: 4,
+};
+
+export function adiadoVencido(item: ItemDoDia, agora: Date): boolean {
+  return (
+    item.status === 'adiado' &&
+    item.adiadoAte !== null &&
+    new Date(item.adiadoAte).getTime() <= agora.getTime()
+  );
+}
+
+/**
+ * Fila de cards do dia (derivada; nunca salva).
+ * 1. Adiados vencidos (por adiadoAte) → 2. blocos de tarefa ativos, bloco por bloco
+ * (rotina > sobra > pontual > não hoje de ontem) → 3. blocos de aprendizado, sempre no fim.
+ */
+export function montarFila(
+  estado: EstadoDoDia,
+  blocos: Bloco[],
+  subtarefas: Subtarefa[],
+  agora: Date,
+): CardDaFila[] {
+  const dow = diaDaSemana(estado.dia);
+  const blocoPorId = new Map(blocos.map((b) => [b.id, b]));
+  const subPorId = new Map(subtarefas.map((s) => [s.id, s]));
+  const fila: CardDaFila[] = [];
+  const vistos = new Set<string>();
+
+  const itens = Object.values(estado.itens);
+
+  // 1. Adiados vencidos.
+  const vencidos = itens
+    .filter((i) => adiadoVencido(i, agora))
+    .sort((a, b) => ((a.adiadoAte as string) < (b.adiadoAte as string) ? -1 : 1));
+  for (const item of vencidos) {
+    const subtarefa = subPorId.get(item.subtarefaId);
+    const bloco = subtarefa ? blocoPorId.get(subtarefa.blocoId) : undefined;
+    if (!subtarefa || !bloco || vistos.has(subtarefa.id)) continue;
+    vistos.add(subtarefa.id);
+    fila.push({ subtarefa, bloco, item, voltouDoAdiamento: true });
+  }
+
+  const pendentesDoBloco = (bloco: Bloco): CardDaFila[] => {
+    const cards: CardDaFila[] = [];
+    for (const item of itens) {
+      if (item.status !== 'pendente') continue;
+      const subtarefa = subPorId.get(item.subtarefaId);
+      if (!subtarefa || subtarefa.blocoId !== bloco.id) continue;
+      cards.push({ subtarefa, bloco, item, voltouDoAdiamento: false });
+    }
+    return cards.sort(
+      (a, b) =>
+        GRUPO_ORIGEM[a.item.origem] - GRUPO_ORIGEM[b.item.origem] ||
+        a.subtarefa.ordem - b.subtarefa.ordem,
+    );
+  };
+
+  const ativosOrdenados = [...blocos]
+    .filter((b) => blocoAtivoEm(b, dow))
+    .sort((a, b) => a.ordem - b.ordem);
+
+  // 2. Blocos de tarefa, 3. blocos de aprendizado.
+  for (const tipo of ['tarefa', 'aprendizado'] as const) {
+    for (const bloco of ativosOrdenados) {
+      if (bloco.tipo !== tipo) continue;
+      for (const card of pendentesDoBloco(bloco)) {
+        if (vistos.has(card.subtarefa.id)) continue;
+        vistos.add(card.subtarefa.id);
+        fila.push(card);
+      }
+    }
+  }
+
+  return fila;
+}
+
+/** Instantes dos adiados que ainda vão voltar (crescente). */
+export function proximosAdiados(estado: EstadoDoDia, agora: Date): InstanteISO[] {
+  return Object.values(estado.itens)
+    .filter((i) => i.status === 'adiado' && i.adiadoAte !== null && !adiadoVencido(i, agora))
+    .map((i) => i.adiadoAte as string)
+    .sort();
+}
+
+/** Itens jogados pra cima (lista Hoje) ainda não feitos. */
+export function itensEmHoje(estado: EstadoDoDia): ItemDoDia[] {
+  return Object.values(estado.itens).filter((i) => i.status === 'hoje');
+}
