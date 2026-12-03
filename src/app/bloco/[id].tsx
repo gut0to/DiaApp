@@ -1,0 +1,249 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ActionSheetIOS, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { DiasSemana } from '@/components/Seletores';
+import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
+import { ListaArrastavel } from '@/components/ListaArrastavel';
+import { Botao, BotaoIcone, Icone, Texto, Vazio } from '@/components/ui';
+import type { Bloco, Subtarefa } from '@/domain/types';
+import { importarPresetNoBloco } from '@/presets/importar';
+import { useApp } from '@/state/appStore';
+import { useBloco, useSubtarefasDoBloco } from '@/state/selecoes';
+import { espaco, fonte, raio, useCores } from '@/theme';
+import { plural, rotuloData } from '@/util/formato';
+
+const ALTURA_LINHA = 60;
+
+export default function EditarBlocoTela() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const bloco = useBloco(id);
+  const subtarefas = useSubtarefasDoBloco(id);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const c = useCores();
+  const hoje = useApp((s) => s.estado.dia);
+  const [texto, setTexto] = useState('');
+  const campo = useRef<TextInput>(null);
+
+  if (!bloco) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.fundo }}>
+        <Stack.Screen options={{ title: '' }} />
+        <Vazio titulo="Bloco não encontrado" />
+      </View>
+    );
+  }
+
+  const aprendizado = bloco.tipo === 'aprendizado';
+  const ativas = subtarefas.filter((s) => s.concluidaEm === null);
+  const concluidas = subtarefas.length - ativas.length;
+
+  async function adicionar() {
+    const t = texto.trim();
+    if (!t || !bloco) return;
+    setTexto('');
+    await useApp.getState().criarSubtarefa(bloco.id, { texto: t });
+    campo.current?.focus();
+  }
+
+  function mais(b: Bloco) {
+    const opcoes = [
+      'Renomear',
+      b.tipo === 'tarefa' ? 'Transformar em bloco de palavras' : 'Transformar em bloco de tarefas',
+      ...(b.tipo === 'aprendizado' ? ['Importar preset de palavras'] : []),
+      'Apagar bloco',
+      'Cancelar',
+    ];
+    const iApagar = opcoes.length - 2;
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: opcoes, cancelButtonIndex: opcoes.length - 1, destructiveButtonIndex: iApagar },
+      (i) => {
+        if (i === 0) {
+          Alert.prompt(
+            'Renomear bloco',
+            undefined,
+            (nome) => {
+              if (nome?.trim()) void useApp.getState().salvarBloco({ ...b, nome });
+            },
+            'plain-text',
+            b.nome,
+          );
+        } else if (i === 1) {
+          void useApp.getState().salvarBloco({ ...b, tipo: b.tipo === 'tarefa' ? 'aprendizado' : 'tarefa' });
+        } else if (i === iApagar) {
+          Alert.alert(
+            `Apagar “${b.nome}”?`,
+            subtarefas.length > 0
+              ? `${plural(subtarefas.length, 'subtarefa vai', 'subtarefas vão')} junto. O histórico continua.`
+              : undefined,
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              {
+                text: 'Apagar',
+                style: 'destructive',
+                onPress: async () => {
+                  await useApp.getState().apagarBloco(b.id);
+                  router.back();
+                },
+              },
+            ],
+          );
+        } else if (b.tipo === 'aprendizado' && i === 2) {
+          void importarPresetNoBloco(b.id);
+        }
+      },
+    );
+  }
+
+  function apagar(s: Subtarefa) {
+    void useApp.getState().apagarSubtarefa(s.id);
+  }
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: bloco.nome,
+          headerRight: () => <BotaoIcone icone="ellipsis.circle" rotulo="Mais opções" onPress={() => mais(bloco)} />,
+        }}
+      />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.fundo }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled">
+        <View style={{ paddingHorizontal: espaco.l, paddingTop: espaco.s, gap: espaco.s }}>
+          <Texto variante="legenda" suave peso="600">
+            {aprendizado ? 'BLOCO DE PALAVRAS · DIAS ATIVOS' : 'DIAS ATIVOS'}
+          </Texto>
+          <DiasSemana valor={bloco.diasSemana} onChange={(dias) => void useApp.getState().salvarBloco({ ...bloco, diasSemana: dias })} />
+        </View>
+
+        <View style={{ marginTop: espaco.xl }}>
+          {ativas.length === 0 ? (
+            <Texto suave style={{ paddingHorizontal: espaco.l, paddingBottom: espaco.m }}>
+              {aprendizado
+                ? 'Adicione palavras abaixo ou importe o preset pronto.'
+                : 'Adicione as subtarefas na ordem em que quer fazer. Arraste ≡ para mudar a prioridade.'}
+            </Texto>
+          ) : (
+            <ListaArrastavel
+              itens={ativas}
+              alturaItem={ALTURA_LINHA}
+              onMover={(sid, destino) => void useApp.getState().moverSubtarefa(bloco.id, sid, destino)}
+              renderItem={(s, alca) => (
+                <LinhaDeslizavel onApagar={() => apagar(s)}>
+                  <View style={[estilos.linha, { borderBottomColor: c.borda }]}>
+                    <Pressable
+                      style={({ pressed }) => [estilos.conteudo, { opacity: pressed ? 0.6 : 1 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar ${s.texto}`}
+                      onPress={() => router.push({ pathname: '/subtarefa/[id]', params: { id: s.id } })}>
+                      <View style={{ flex: 1 }}>
+                        <Texto numberOfLines={1}>{s.texto}</Texto>
+                        {aprendizado && s.significado ? (
+                          <Texto variante="legenda" suave numberOfLines={1}>
+                            {s.significado}
+                          </Texto>
+                        ) : null}
+                      </View>
+                      {!aprendizado && s.dataMarcada ? (
+                        <View style={[estilos.etiqueta, { backgroundColor: c.superficieAlta }]}>
+                          <Icone nome="calendar" tamanho={12} cor={c.textoSuave} />
+                          <Texto variante="legenda" suave>
+                            {rotuloData(s.dataMarcada, hoje)}
+                          </Texto>
+                        </View>
+                      ) : null}
+                      {aprendizado && s.aprendida ? (
+                        <Texto variante="legenda" fraco>
+                          aprendida
+                        </Texto>
+                      ) : null}
+                    </Pressable>
+                    {!aprendizado ? (
+                      <BotaoIcone
+                        icone={s.rotina ? 'repeat.circle.fill' : 'repeat.circle'}
+                        rotulo={s.rotina ? 'Rotina: sim. Tocar para tornar pontual' : 'Rotina: não. Tocar para tornar rotina'}
+                        cor={s.rotina ? c.texto : c.textoFraco}
+                        onPress={() => void useApp.getState().salvarSubtarefa({ ...s, rotina: !s.rotina, dataMarcada: !s.rotina ? null : s.dataMarcada })}
+                      />
+                    ) : null}
+                    {alca}
+                  </View>
+                </LinhaDeslizavel>
+              )}
+            />
+          )}
+
+          <View style={[estilos.adicionar, { borderBottomColor: c.borda }]}>
+            <Icone nome="plus" tamanho={16} cor={c.textoFraco} />
+            <TextInput
+              ref={campo}
+              value={texto}
+              onChangeText={setTexto}
+              placeholder={aprendizado ? 'Adicionar palavra…' : 'Adicionar subtarefa…'}
+              placeholderTextColor={c.textoFraco}
+              style={[estilos.campo, { color: c.texto }]}
+              returnKeyType="done"
+              submitBehavior="submit"
+              onSubmitEditing={() => void adicionar()}
+              autoCapitalize={aprendizado ? 'none' : 'sentences'}
+            />
+          </View>
+          {concluidas > 0 ? (
+            <Texto variante="legenda" fraco style={{ paddingHorizontal: espaco.l, marginTop: espaco.s }}>
+              {plural(concluidas, 'pontual concluída', 'pontuais concluídas')} (no histórico)
+            </Texto>
+          ) : null}
+        </View>
+
+        {aprendizado ? (
+          <View style={{ paddingHorizontal: espaco.l, marginTop: espaco.xl }}>
+            <Botao titulo="Importar preset de palavras" icone="square.and.arrow.down" onPress={() => void importarPresetNoBloco(bloco.id)} />
+          </View>
+        ) : (
+          <View style={[estilos.legenda, { paddingHorizontal: espaco.l }]}>
+            <Icone nome="repeat.circle.fill" tamanho={14} cor={c.textoFraco} />
+            <Texto variante="legenda" fraco style={{ flex: 1 }}>
+              Rotina volta todo dia. Sem rotina, sai depois de resolvida. Toque numa subtarefa para marcar uma data.
+            </Texto>
+          </View>
+        )}
+      </ScrollView>
+    </>
+  );
+}
+
+const estilos = StyleSheet.create({
+  linha: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginLeft: espaco.l,
+  },
+  conteudo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espaco.s, height: '100%' },
+  etiqueta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: raio.s,
+  },
+  adicionar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.m,
+    marginLeft: espaco.l,
+    paddingRight: espaco.l,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    height: ALTURA_LINHA,
+  },
+  campo: { flex: 1, fontSize: fonte.corpo, height: '100%' },
+  legenda: { flexDirection: 'row', gap: espaco.s, marginTop: espaco.xl, alignItems: 'flex-start' },
+});

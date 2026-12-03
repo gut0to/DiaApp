@@ -1,0 +1,200 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Alert, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SeletorData } from '@/components/Seletores';
+import { Botao, Texto, Vazio } from '@/components/ui';
+import type { Subtarefa } from '@/domain/types';
+import { useApp } from '@/state/appStore';
+import { espaco, fonte, raio, useCores } from '@/theme';
+
+export default function EditarSubtarefaTela() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const original = useApp((s) => s.subtarefas.find((x) => x.id === id));
+  const bloco = useApp((s) => s.blocos.find((b) => b.id === original?.blocoId));
+  const hoje = useApp((s) => s.estado.dia);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const c = useCores();
+  const [form, setForm] = useState<Subtarefa | undefined>(original);
+
+  if (!original || !bloco || !form) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.fundo }}>
+        <Vazio titulo="Subtarefa não encontrada" />
+      </View>
+    );
+  }
+
+  const aprendizado = bloco.tipo === 'aprendizado';
+  const mudar = (p: Partial<Subtarefa>) => setForm({ ...form, ...p });
+  const valido = form.texto.trim().length > 0;
+
+  async function salvar() {
+    if (!form || !valido) return;
+    await useApp.getState().salvarSubtarefa({
+      ...form,
+      significado: form.significado?.trim() ? form.significado.trim() : null,
+      exemplo: form.exemplo?.trim() ? form.exemplo.trim() : null,
+      dataMarcada: form.rotina ? null : form.dataMarcada,
+    });
+    router.back();
+  }
+
+  function apagar() {
+    if (!original) return;
+    Alert.alert(`Apagar “${original.texto}”?`, 'O histórico continua.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Apagar',
+        style: 'destructive',
+        onPress: async () => {
+          router.back();
+          await useApp.getState().apagarSubtarefa(original.id);
+        },
+      },
+    ]);
+  }
+
+  const estiloCampo = [estilos.campo, { backgroundColor: c.superficie, borderColor: c.borda, color: c.texto }];
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: aprendizado ? 'Palavra' : 'Subtarefa',
+          headerLeft: () => <Botao titulo="Cancelar" variante="fantasma" compacto onPress={() => router.back()} />,
+          headerRight: () => (
+            <Botao titulo="Salvar" variante="fantasma" compacto disabled={!valido} onPress={() => void salvar()} />
+          ),
+        }}
+      />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.fundo }}
+        contentContainerStyle={{ padding: espaco.l, paddingBottom: insets.bottom + 40, gap: espaco.l }}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled">
+        <Campo rotulo={aprendizado ? 'Palavra' : 'O que fazer'}>
+          <TextInput
+            value={form.texto}
+            onChangeText={(t) => mudar({ texto: t })}
+            style={estiloCampo}
+            placeholderTextColor={c.textoFraco}
+            placeholder={aprendizado ? 'ex.: efêmero' : 'ex.: Ligar fornecedor'}
+            multiline={!aprendizado}
+            autoFocus={false}
+          />
+        </Campo>
+
+        {aprendizado ? (
+          <>
+            <Campo rotulo="Significado">
+              <TextInput
+                value={form.significado ?? ''}
+                onChangeText={(t) => mudar({ significado: t })}
+                style={estiloCampo}
+                placeholder="que dura pouco"
+                placeholderTextColor={c.textoFraco}
+                multiline
+              />
+            </Campo>
+            <Campo rotulo="Exemplo">
+              <TextInput
+                value={form.exemplo ?? ''}
+                onChangeText={(t) => mudar({ exemplo: t })}
+                style={estiloCampo}
+                placeholder="Foi uma alegria efêmera."
+                placeholderTextColor={c.textoFraco}
+                multiline
+              />
+            </Campo>
+            <LinhaSwitch
+              titulo="Já aprendi"
+              descricao="Vai para o fim da rotação; pode voltar um dia."
+              valor={form.aprendida}
+              onChange={(v) => mudar({ aprendida: v })}
+            />
+          </>
+        ) : (
+          <>
+            <LinhaSwitch
+              titulo="Rotina"
+              descricao={form.rotina ? 'Volta todo dia (nos dias do bloco).' : 'Pontual: sai depois de resolvida.'}
+              valor={form.rotina}
+              onChange={(v) => mudar({ rotina: v })}
+            />
+            {!form.rotina ? (
+              <View style={{ marginHorizontal: -espaco.l, gap: espaco.s }}>
+                <Texto variante="legenda" suave peso="600" style={{ paddingHorizontal: espaco.l }}>
+                  APARECER A PARTIR DE
+                </Texto>
+                <SeletorData valor={form.dataMarcada} hoje={hoje} onChange={(d) => mudar({ dataMarcada: d })} />
+              </View>
+            ) : null}
+          </>
+        )}
+
+        <Botao titulo={aprendizado ? 'Apagar palavra' : 'Apagar subtarefa'} variante="perigo" onPress={apagar} style={{ marginTop: espaco.l }} />
+      </ScrollView>
+    </>
+  );
+}
+
+function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: espaco.s }}>
+      <Texto variante="legenda" suave peso="600">
+        {rotulo.toUpperCase()}
+      </Texto>
+      {children}
+    </View>
+  );
+}
+
+function LinhaSwitch({
+  titulo,
+  descricao,
+  valor,
+  onChange,
+}: {
+  titulo: string;
+  descricao: string;
+  valor: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const c = useCores();
+  return (
+    <View style={[estilos.switch, { backgroundColor: c.superficie, borderColor: c.borda }]}>
+      <View style={{ flex: 1 }}>
+        <Texto peso="600">{titulo}</Texto>
+        <Texto variante="legenda" suave>
+          {descricao}
+        </Texto>
+      </View>
+      <Switch value={valor} onValueChange={onChange} trackColor={{ true: c.acoes.direita }} />
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  campo: {
+    fontSize: fonte.corpo,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: raio.m,
+    borderCurve: 'continuous',
+    paddingHorizontal: espaco.m,
+    paddingVertical: espaco.m,
+    minHeight: 48,
+  },
+  switch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.m,
+    padding: espaco.m,
+    borderRadius: raio.m,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+});
