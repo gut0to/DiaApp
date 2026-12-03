@@ -19,7 +19,7 @@ import {
   type TipoBloco,
 } from '@/domain/types';
 import { reconciliarDia, virarDia } from '@/domain/virada';
-import { restaurarBackup } from '@/data/backup';
+import { exportarBackup, restaurarBackup } from '@/data/backup';
 import { obterDb } from '@/data/db';
 import { blocosRepo } from '@/data/repos/blocosRepo';
 import { configRepo } from '@/data/repos/configRepo';
@@ -67,6 +67,8 @@ interface AppState {
 
   salvarConfig(parcial: Partial<Config>): Promise<void>;
   restaurar(backup: Backup): Promise<void>;
+  listarHistorico(): Promise<EventoHistorico[]>;
+  exportarBackup(): Promise<void>;
 }
 
 const ESTADO_VAZIO: EstadoDoDia = { dia: '', itens: {} };
@@ -370,6 +372,16 @@ export const useApp = create<AppState>()((set, get) => {
         await reavaliarFimDaTarde(get().estado, config, agora());
       }
       if (config.palavrasPorDia !== anterior.palavrasPorDia) await reconciliarEGravar();
+    },
+
+    async listarHistorico() {
+      const db = await obterDb();
+      return historicoRepo.listar(db);
+    },
+
+    async exportarBackup() {
+      const db = await obterDb();
+      await exportarBackup(db, agora());
     },
 
     async restaurar(backup) {
