@@ -1,0 +1,94 @@
+export type Id = string;
+/** Dia lógico 'YYYY-MM-DD' (vira às 03:00). */
+export type DiaISO = string;
+/** Instante absoluto: `new Date().toISOString()`. */
+export type InstanteISO = string;
+
+export type TipoBloco = 'tarefa' | 'aprendizado';
+
+export interface Bloco {
+  id: Id;
+  nome: string;
+  tipo: TipoBloco;
+  /** Posição na Home (arrastável). */
+  ordem: number;
+  /** 0=dom … 6=sáb. Vazio = todos os dias. */
+  diasSemana: number[];
+  criadoEm: InstanteISO;
+}
+
+export interface Subtarefa {
+  id: Id;
+  blocoId: Id;
+  /** Tarefa: descrição. Aprendizado: a palavra. */
+  texto: string;
+  /** Posição dentro do bloco (arrastável). */
+  ordem: number;
+  /** Só faz sentido em bloco de tarefa. */
+  rotina: boolean;
+  /** Pontual: só aparece a partir desse dia. */
+  dataMarcada: DiaISO | null;
+  /** Pontual resolvida: sai das listas. */
+  concluidaEm: InstanteISO | null;
+  significado: string | null;
+  exemplo: string | null;
+  /** "Já aprendi": vai para o fim da rotação. */
+  aprendida: boolean;
+  vistaEm: InstanteISO | null;
+  criadoEm: InstanteISO;
+}
+
+export type StatusDoDia = 'pendente' | 'hoje' | 'adiado' | 'feito' | 'naoHoje';
+
+export type Origem = 'rotina' | 'sobra' | 'pontual' | 'naoHojeOntem' | 'aprendizado';
+
+export interface ItemDoDia {
+  subtarefaId: Id;
+  status: StatusDoDia;
+  origem: Origem;
+  adiadoAte: InstanteISO | null;
+}
+
+export interface EstadoDoDia {
+  dia: DiaISO;
+  itens: Record<Id, ItemDoDia>;
+}
+
+export type AcaoHistorico = 'feito' | 'hoje' | 'adiado' | 'naoHoje' | 'visto' | 'aprendida';
+
+export interface EventoHistorico {
+  id: Id;
+  dia: DiaISO;
+  em: InstanteISO;
+  acao: AcaoHistorico;
+  subtarefaId: Id;
+  textoSnapshot: string;
+  blocoNomeSnapshot: string;
+}
+
+export interface Config {
+  /** 'HH:mm' */
+  horarioAcordar: string;
+  palavrasPorDia: number;
+  /** 'HH:mm' */
+  horarioFimDaTarde: string;
+  onboardingConcluido: boolean;
+}
+
+export type Gesto = 'cima' | 'esquerda' | 'direita' | 'baixo';
+
+/** Efeitos colaterais que a camada de fora do domínio executa (notificações). */
+export type Efeito =
+  | { tipo: 'agendarAdiado'; subtarefaId: Id; texto: string; em: InstanteISO }
+  | { tipo: 'cancelarAdiado'; subtarefaId: Id; texto: string; em: InstanteISO | null }
+  | { tipo: 'reavaliarFimDaTarde' };
+
+export const ADIAR_MINUTOS = 120;
+export const VIRADA_HORA = 3;
+
+export const CONFIG_PADRAO: Config = {
+  horarioAcordar: '07:00',
+  palavrasPorDia: 5,
+  horarioFimDaTarde: '18:00',
+  onboardingConcluido: false,
+};
