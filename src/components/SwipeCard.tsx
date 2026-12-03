@@ -104,11 +104,11 @@ export function SwipeCard({
     enabled: !desabilitado,
     onUpdate: (e) => {
       'worklet';
-      tx.value = e.translationX;
-      ty.value = e.translationY;
+      tx.set(e.translationX);
+      ty.set(e.translationY);
       const d = direcaoDe(e.translationX, e.translationY, LIMIAR);
-      if (d !== passou.value) {
-        passou.value = d;
+      if (d !== passou.get()) {
+        passou.set(d);
         if (d) scheduleOnRN(vibrarLimiar);
       }
     },
@@ -119,19 +119,21 @@ export function SwipeCard({
         const porVelocidade = direcaoDe(e.velocityX, e.velocityY, VELOCIDADE);
         if (porVelocidade && direcaoDe(e.translationX, e.translationY, 30) === porVelocidade) d = porVelocidade;
       }
-      passou.value = null;
+      passou.set(null);
       if (!d) {
-        tx.value = withSpring(0, MOLA);
-        ty.value = withSpring(0, MOLA);
+        tx.set(withSpring(0, MOLA));
+        ty.set(withSpring(0, MOLA));
         return;
       }
       const a = alvo(d);
       const final = d;
-      tx.value = withTiming(a.x, { duration: 200 });
-      ty.value = withTiming(a.y, { duration: 200 }, (fim) => {
-        'worklet';
-        if (fim) scheduleOnRN(concluir, final);
-      });
+      tx.set(withTiming(a.x, { duration: 200 }));
+      ty.set(
+        withTiming(a.y, { duration: 200 }, (fim) => {
+          'worklet';
+          if (fim) scheduleOnRN(concluir, final);
+        }),
+      );
     },
   });
 
@@ -147,19 +149,19 @@ export function SwipeCard({
 
   const estiloCard = useAnimatedStyle(() => ({
     transform: [
-      { translateX: tx.value },
-      { translateY: ty.value },
-      { rotate: `${interpolate(tx.value, [-W, W], [-10, 10], Extrapolation.CLAMP)}deg` },
+      { translateX: tx.get() },
+      { translateY: ty.get() },
+      { rotate: `${interpolate(tx.get(), [-W, W], [-10, 10], Extrapolation.CLAMP)}deg` },
     ],
   }));
 
   const estiloFrente = useAnimatedStyle(() => ({
-    transform: [{ perspective: 900 }, { rotateY: `${giro.value * 180}deg` }],
-    opacity: giro.value < 0.5 ? 1 : 0,
+    transform: [{ perspective: 900 }, { rotateY: `${giro.get() * 180}deg` }],
+    opacity: giro.get() < 0.5 ? 1 : 0,
   }));
   const estiloVerso = useAnimatedStyle(() => ({
-    transform: [{ perspective: 900 }, { rotateY: `${giro.value * 180 - 180}deg` }],
-    opacity: giro.value >= 0.5 ? 1 : 0,
+    transform: [{ perspective: 900 }, { rotateY: `${giro.get() * 180 - 180}deg` }],
+    opacity: giro.get() >= 0.5 ? 1 : 0,
   }));
 
   const faceBase = [estilos.face, { backgroundColor: c.superficie, borderColor: c.borda }];
@@ -192,8 +194,8 @@ function Selo({
   ty: SharedValue<number>;
 }) {
   const estilo = useAnimatedStyle(() => {
-    const x = tx.value;
-    const y = ty.value;
+    const x = tx.get();
+    const y = ty.get();
     const horizontal = Math.abs(x) >= Math.abs(y);
     let p = 0;
     if (gesto === 'direita' && horizontal) p = x;

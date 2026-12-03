@@ -27,20 +27,20 @@ export function LinhaDeslizavel({
     failOffsetY: [-10, 10],
     onActivate: () => {
       'worklet';
-      inicio.value = x.value;
+      inicio.set(x.get());
     },
     onUpdate: (e) => {
       'worklet';
-      x.value = Math.min(0, Math.max(-LARGURA * 1.2, inicio.value + e.translationX));
+      x.set(Math.min(0, Math.max(-LARGURA * 1.2, inicio.get() + e.translationX)));
     },
     onDeactivate: (e) => {
       'worklet';
-      const abrir = x.value < -LARGURA / 2 || e.velocityX < -600;
-      x.value = withSpring(abrir && e.velocityX < 600 ? -LARGURA : 0, MOLA);
+      const abrir = x.get() < -LARGURA / 2 || e.velocityX < -600;
+      x.set(withSpring(abrir && e.velocityX < 600 ? -LARGURA : 0, MOLA));
     },
   });
 
-  const frente = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const frente = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
   return (
     <View style={estilos.container}>

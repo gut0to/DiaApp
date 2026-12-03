@@ -90,10 +90,10 @@ function Linha({
   const ativo = useSharedValue(false);
 
   useAnimatedReaction(
-    () => posicoes.value[id],
+    () => posicoes.get()[id],
     (pos, anterior) => {
-      if (pos === undefined || pos === anterior || ativo.value) return;
-      topo.value = anterior === undefined || anterior === null ? pos * altura : withSpring(pos * altura, MOLA);
+      if (pos === undefined || pos === anterior || ativo.get()) return;
+      topo.set(anterior === undefined || anterior === null ? pos * altura : withSpring(pos * altura, MOLA));
     },
   );
 
@@ -101,40 +101,40 @@ function Linha({
     minDistance: 1,
     onActivate: () => {
       'worklet';
-      ativo.value = true;
-      inicio.value = topo.value;
+      ativo.set(true);
+      inicio.set(topo.get());
       scheduleOnRN(vibrarLeve);
     },
     onUpdate: (e) => {
       'worklet';
       const max = (quantidade - 1) * altura;
-      topo.value = Math.min(Math.max(inicio.value + e.translationY, -altura * 0.3), max + altura * 0.3);
-      const novo = Math.min(Math.max(Math.round(topo.value / altura), 0), quantidade - 1);
-      const atual = posicoes.value[id];
+      topo.set(Math.min(Math.max(inicio.get() + e.translationY, -altura * 0.3), max + altura * 0.3));
+      const novo = Math.min(Math.max(Math.round(topo.get() / altura), 0), quantidade - 1);
+      const atual = posicoes.get()[id];
       if (atual === undefined || novo === atual) return;
-      const mapa = { ...posicoes.value };
+      const mapa = { ...posicoes.get() };
       for (const k of Object.keys(mapa)) {
         if (mapa[k] === novo) mapa[k] = atual;
       }
       mapa[id] = novo;
-      posicoes.value = mapa;
+      posicoes.set(mapa);
       scheduleOnRN(vibrarSelecao);
     },
     onFinalize: () => {
       'worklet';
-      if (!ativo.value) return;
-      ativo.value = false;
-      const destino = posicoes.value[id] ?? 0;
-      topo.value = withSpring(destino * altura, MOLA);
+      if (!ativo.get()) return;
+      ativo.set(false);
+      const destino = posicoes.get()[id] ?? 0;
+      topo.set(withSpring(destino * altura, MOLA));
       scheduleOnRN(onMover, id, destino);
     },
   });
 
   const estilo = useAnimatedStyle(() => ({
-    top: topo.value,
-    zIndex: ativo.value ? 10 : 0,
-    transform: [{ scale: withSpring(ativo.value ? 1.03 : 1, MOLA) }],
-    shadowOpacity: withSpring(ativo.value ? 0.18 : 0, MOLA),
+    top: topo.get(),
+    zIndex: ativo.get() ? 10 : 0,
+    transform: [{ scale: withSpring(ativo.get() ? 1.03 : 1, MOLA) }],
+    shadowOpacity: withSpring(ativo.get() ? 0.18 : 0, MOLA),
   }));
 
   const alca = (

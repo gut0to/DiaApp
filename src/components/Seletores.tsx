@@ -1,11 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { somarDias } from '@/domain/dia';
+import { diaParaData, somarDias } from '@/domain/dia';
 import type { DiaISO } from '@/domain/types';
 import { espaco, raio, useCores } from '@/theme';
 import { DIAS_LETRA, DIAS_CURTOS, rotuloData } from '@/util/formato';
-import { diaParaData } from '@/domain/dia';
 
 import { BotaoIcone, Texto } from './ui';
 
