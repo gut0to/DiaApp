@@ -1,0 +1,52 @@
+import { useMemo } from 'react';
+
+import { adiadoVencido, montarFila, proximosAdiados, type CardDaFila } from '@/domain/fila';
+import type { Bloco, Subtarefa } from '@/domain/types';
+
+import { useApp } from './appStore';
+
+/** Fila do dia derivada do estado atual. */
+export function useFila(agora: Date): CardDaFila[] {
+  const estado = useApp((s) => s.estado);
+  const blocos = useApp((s) => s.blocos);
+  const subtarefas = useApp((s) => s.subtarefas);
+  return useMemo(
+    () => (estado.dia ? montarFila(estado, blocos, subtarefas, agora) : []),
+    [estado, blocos, subtarefas, agora],
+  );
+}
+
+export function useProximosAdiados(agora: Date): string[] {
+  const estado = useApp((s) => s.estado);
+  return useMemo(() => proximosAdiados(estado, agora), [estado, agora]);
+}
+
+/** Progresso do bloco no dia: quantos itens do bloco já foram decididos / total do bloco hoje. */
+export function progressoDoBloco(
+  blocoId: string,
+  itens: ReturnType<typeof useApp.getState>['estado']['itens'],
+  subtarefas: Subtarefa[],
+  agora: Date,
+): { posicao: number; total: number } {
+  const doBloco = new Set(subtarefas.filter((s) => s.blocoId === blocoId).map((s) => s.id));
+  let total = 0;
+  let decididos = 0;
+  for (const item of Object.values(itens)) {
+    if (!doBloco.has(item.subtarefaId)) continue;
+    total++;
+    if (item.status !== 'pendente' && !adiadoVencido(item, agora)) decididos++;
+  }
+  return { posicao: Math.min(decididos + 1, Math.max(total, 1)), total: Math.max(total, 1) };
+}
+
+export function useBloco(id: string | undefined): Bloco | undefined {
+  return useApp((s) => s.blocos.find((b) => b.id === id));
+}
+
+export function useSubtarefasDoBloco(blocoId: string | undefined): Subtarefa[] {
+  const subtarefas = useApp((s) => s.subtarefas);
+  return useMemo(
+    () => subtarefas.filter((s) => s.blocoId === blocoId).sort((a, b) => a.ordem - b.ordem),
+    [subtarefas, blocoId],
+  );
+}
