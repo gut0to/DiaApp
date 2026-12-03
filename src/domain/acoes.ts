@@ -32,6 +32,8 @@ export interface EntradaGesto {
   agora: Date;
   /** Id do evento de histórico (gerado fora do domínio). */
   eventoId: Id;
+  /** Duração do adiamento. Fixo em 120; só o atalho de dev muda. */
+  adiarMinutos?: number;
 }
 
 /** Rótulo curto da ação de cada gesto, por tipo de bloco (usado na UI e nos botões). */
@@ -59,7 +61,15 @@ function efeitoCancelarSeAdiado(item: ItemDoDia, subtarefa: Subtarefa): Efeito[]
 }
 
 /** Aplica um gesto do card: devolve o novo estado, a subtarefa atualizada, o evento e os efeitos. */
-export function aplicarGesto({ estado, subtarefa, bloco, gesto, agora, eventoId }: EntradaGesto): ResultadoAcao {
+export function aplicarGesto({
+  estado,
+  subtarefa,
+  bloco,
+  gesto,
+  agora,
+  eventoId,
+  adiarMinutos = ADIAR_MINUTOS,
+}: EntradaGesto): ResultadoAcao {
   const antes = itemAtual(estado, subtarefa, bloco);
   const agoraISO = agora.toISOString();
   let status: StatusDoDia;
@@ -71,7 +81,7 @@ export function aplicarGesto({ estado, subtarefa, bloco, gesto, agora, eventoId 
 
   if (gesto === 'esquerda') {
     status = 'adiado';
-    const volta = new Date(agora.getTime() + ADIAR_MINUTOS * 60_000);
+    const volta = new Date(agora.getTime() + adiarMinutos * 60_000);
     adiadoAte = volta.toISOString();
     acao = 'adiado';
     efeitos.push(...efeitoCancelarSeAdiado(antes, subtarefa));
