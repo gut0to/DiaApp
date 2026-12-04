@@ -10,6 +10,8 @@ export function bloco(p: Partial<Bloco> = {}): Bloco {
     tipo: p.tipo ?? 'tarefa',
     ordem: p.ordem ?? 1,
     diasSemana: p.diasSemana ?? [],
+    icone: p.icone ?? 'tag',
+    cor: p.cor ?? 'verde',
     criadoEm: '2026-01-01T00:00:00.000Z',
   };
 }

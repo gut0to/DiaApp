@@ -1,13 +1,14 @@
-import type {
-  AcaoHistorico,
-  Bloco,
-  Config,
-  EstadoDoDia,
-  EventoHistorico,
-  ItemDoDia,
-  Origem,
-  StatusDoDia,
-  Subtarefa,
+import {
+  aparenciaPadrao,
+  type AcaoHistorico,
+  type Bloco,
+  type Config,
+  type EstadoDoDia,
+  type EventoHistorico,
+  type ItemDoDia,
+  type Origem,
+  type StatusDoDia,
+  type Subtarefa,
 } from './types';
 
 export const BACKUP_APP = 'desenrola';
@@ -38,7 +39,8 @@ const STATUS: readonly StatusDoDia[] = ['pendente', 'hoje', 'adiado', 'feito', '
 const ORIGENS: readonly Origem[] = ['rotina', 'sobra', 'pontual', 'naoHojeOntem', 'aprendizado'];
 const ACOES: readonly AcaoHistorico[] = ['feito', 'hoje', 'adiado', 'naoHoje', 'visto', 'aprendida'];
 
-function validarBloco(v: unknown): v is Bloco {
+/** Ícone e cor são opcionais no arquivo (backups anteriores não tinham). */
+function validarBloco(v: unknown): v is Omit<Bloco, 'icone' | 'cor'> & Partial<Pick<Bloco, 'icone' | 'cor'>> {
   return (
     isObj(v) &&
     isStr(v.id) &&
@@ -47,6 +49,8 @@ function validarBloco(v: unknown): v is Bloco {
     isNum(v.ordem) &&
     Array.isArray(v.diasSemana) &&
     v.diasSemana.every((d) => isNum(d) && d >= 0 && d <= 6) &&
+    (v.icone === undefined || isStr(v.icone)) &&
+    (v.cor === undefined || isStr(v.cor)) &&
     isStr(v.criadoEm)
   );
 }
@@ -123,7 +127,8 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
   if (!Array.isArray(dados.subtarefas) || !dados.subtarefas.every(validarSubtarefa)) {
     return { ok: false, erro: 'Subtarefas inválidas no backup.' };
   }
-  const idsBlocos = new Set((dados.blocos as Bloco[]).map((b) => b.id));
+  const blocos: Bloco[] = dados.blocos.map((b) => ({ ...aparenciaPadrao(b.tipo), ...b }) as Bloco);
+  const idsBlocos = new Set(blocos.map((b) => b.id));
   if (!(dados.subtarefas as Subtarefa[]).every((s) => idsBlocos.has(s.blocoId))) {
     return { ok: false, erro: 'Há subtarefas apontando para blocos inexistentes.' };
   }
@@ -140,7 +145,7 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
       versao: dados.versao,
       exportadoEm: isStr(dados.exportadoEm) ? dados.exportadoEm : '',
       config: dados.config,
-      blocos: dados.blocos as Bloco[],
+      blocos,
       subtarefas: dados.subtarefas as Subtarefa[],
       estadoDoDia: (dados.estadoDoDia as EstadoDoDia | undefined) ?? null,
       historico: dados.historico as EventoHistorico[],

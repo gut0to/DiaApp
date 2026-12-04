@@ -8,6 +8,8 @@ interface LinhaBloco {
   tipo: TipoBloco;
   ordem: number;
   dias_semana: string;
+  icone: string;
+  cor: string;
   criado_em: string;
 }
 
@@ -26,6 +28,8 @@ const daLinha = (l: LinhaBloco): Bloco => ({
   tipo: l.tipo,
   ordem: l.ordem,
   diasSemana: lerDias(l.dias_semana),
+  icone: l.icone,
+  cor: l.cor,
   criadoEm: l.criado_em,
 });
 
@@ -37,10 +41,10 @@ export const blocosRepo = {
 
   async salvar(db: SQLiteDatabase, b: Bloco): Promise<void> {
     await db.runAsync(
-      `INSERT INTO blocos (id, nome, tipo, ordem, dias_semana, criado_em) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO blocos (id, nome, tipo, ordem, dias_semana, icone, cor, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET nome = excluded.nome, tipo = excluded.tipo, ordem = excluded.ordem,
-         dias_semana = excluded.dias_semana`,
-      [b.id, b.nome, b.tipo, b.ordem, JSON.stringify([...b.diasSemana].sort()), b.criadoEm],
+         dias_semana = excluded.dias_semana, icone = excluded.icone, cor = excluded.cor`,
+      [b.id, b.nome, b.tipo, b.ordem, JSON.stringify([...b.diasSemana].sort()), b.icone, b.cor, b.criadoEm],
     );
   },
 

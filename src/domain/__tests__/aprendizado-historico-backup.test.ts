@@ -96,6 +96,13 @@ describe('backup', () => {
     if (!r.ok) expect(r.erro).toMatch(/versão mais nova/);
   });
 
+  it('backup sem ícone/cor (versão anterior) recebe a aparência padrão', () => {
+    const { icone: _i, cor: _c, ...semAparencia } = bloco({ id: 'b', tipo: 'aprendizado' });
+    const r = validarBackup({ ...valido, blocos: [semAparencia] });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.backup.blocos[0]).toMatchObject({ icone: 'book.closed', cor: 'azul' });
+  });
+
   it('recusa arquivo de outro app ou com dados quebrados', () => {
     expect(validarBackup({ ...valido, app: 'outro' }).ok).toBe(false);
     expect(validarBackup({ ...valido, subtarefas: [sub('inexistente')] }).ok).toBe(false);

@@ -14,7 +14,16 @@ export interface Bloco {
   ordem: number;
   /** 0=dom … 6=sáb. Vazio = todos os dias. */
   diasSemana: number[];
+  /** Nome do ícone (catálogo em src/theme/icones.ts). */
+  icone: string;
+  /** Chave da cor do ícone (catálogo em src/theme/icones.ts). */
+  cor: string;
   criadoEm: InstanteISO;
+}
+
+/** Ícone e cor padrão de um bloco novo (ou vindo de backup antigo). */
+export function aparenciaPadrao(tipo: TipoBloco): { icone: string; cor: string } {
+  return tipo === 'aprendizado' ? { icone: 'book.closed', cor: 'azul' } : { icone: 'tag', cor: 'verde' };
 }
 
 export interface Subtarefa {

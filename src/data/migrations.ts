@@ -50,6 +50,12 @@ const MIGRACOES: string[] = [
 
   CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
   `,
+  // v2: ícone e cor do bloco.
+  `
+  ALTER TABLE blocos ADD COLUMN icone TEXT NOT NULL DEFAULT 'tag';
+  ALTER TABLE blocos ADD COLUMN cor TEXT NOT NULL DEFAULT 'verde';
+  UPDATE blocos SET icone = 'book.closed', cor = 'azul' WHERE tipo = 'aprendizado';
+  `,
 ];
 
 export async function migrar(db: SQLiteDatabase): Promise<void> {

@@ -8,6 +8,7 @@ import { diaLogico } from '@/domain/dia';
 import { ultimoFeitoDoDia } from '@/domain/historico';
 import { mover, ordemNoFim } from '@/domain/ordem';
 import {
+  aparenciaPadrao,
   ADIAR_MINUTOS,
   CONFIG_PADRAO,
   type Bloco,
@@ -148,6 +149,7 @@ export const useApp = create<AppState>()((set, get) => {
         tipo,
         ordem: ordemNoFim(get().blocos),
         diasSemana: [],
+        ...aparenciaPadrao(tipo),
         criadoEm: agora().toISOString(),
       };
       const db = await obterDb();
