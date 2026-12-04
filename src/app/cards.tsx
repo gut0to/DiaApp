@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -52,6 +52,16 @@ export default function CardsTela() {
     if (!atual) return;
     const ids = disponiveis.filter((card) => card.bloco.id === atual.bloco.id).map((card) => card.subtarefa.id);
     useCards.getState().pularBloco(ids);
+  }
+
+  /** Tira o bloco inteiro de hoje (amanhã ele volta normal). Dá para desfazer no menu do bloco. */
+  function pularBlocoHoje() {
+    if (!atual) return;
+    const bloco = atual.bloco;
+    Alert.alert(`Pular “${bloco.nome}” hoje?`, 'Tudo deste bloco sai de hoje e volta amanhã. Dá para desfazer no menu do bloco.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Pular hoje', onPress: () => void useApp.getState().pularBlocoHoje(bloco.id, true) },
+    ]);
   }
 
   function editar() {
@@ -148,15 +158,24 @@ export default function CardsTela() {
               </Pressable>
             ))}
           </View>
-          <Botao
-            titulo="Próximo bloco"
-            icone="forward.end"
-            variante="fantasma"
-            compacto
-            disabled={!temOutroBloco}
-            onPress={proximoBloco}
-            style={{ alignSelf: 'center', marginTop: espaco.xs }}
-          />
+          <View style={[estilos.historico, { marginTop: espaco.xs }]}>
+            <Botao
+              titulo="Próximo bloco"
+              icone="forward.end"
+              variante="fantasma"
+              compacto
+              disabled={!temOutroBloco || ocupado}
+              onPress={proximoBloco}
+            />
+            <Botao
+              titulo="Pular bloco hoje"
+              icone="calendar.badge.clock"
+              variante="fantasma"
+              compacto
+              disabled={ocupado}
+              onPress={pularBlocoHoje}
+            />
+          </View>
         </>
       ) : null}
     </View>

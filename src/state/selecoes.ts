@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { adiadoVencido, montarFila, proximosAdiados, type CardDaFila } from '@/domain/fila';
+import { adiadoVencido, montarFila, proximosAdiados, puladosDoDia, type CardDaFila } from '@/domain/fila';
 import type { Bloco, Subtarefa } from '@/domain/types';
 
 import { useApp } from './appStore';
@@ -10,10 +10,16 @@ export function useFila(agora: Date): CardDaFila[] {
   const estado = useApp((s) => s.estado);
   const blocos = useApp((s) => s.blocos);
   const subtarefas = useApp((s) => s.subtarefas);
+  const pulados = useApp((s) => s.pulados);
   return useMemo(
-    () => (estado.dia ? montarFila(estado, blocos, subtarefas, agora) : []),
-    [estado, blocos, subtarefas, agora],
+    () => (estado.dia ? montarFila(estado, blocos, subtarefas, agora, puladosDoDia(pulados, estado.dia)) : []),
+    [estado, blocos, subtarefas, agora, pulados],
   );
+}
+
+/** O bloco foi pulado hoje? */
+export function useBlocoPuladoHoje(blocoId: string): boolean {
+  return useApp((s) => puladosDoDia(s.pulados, s.estado.dia).has(blocoId));
 }
 
 export function useProximosAdiados(agora: Date): string[] {

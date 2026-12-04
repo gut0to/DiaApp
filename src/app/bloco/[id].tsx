@@ -14,7 +14,7 @@ import { Botao, BotaoIcone, Icone, Texto, Vazio } from '@/components/ui';
 import type { Bloco, Subtarefa } from '@/domain/types';
 import { importarPresetNoBloco } from '@/presets/importar';
 import { useApp } from '@/state/appStore';
-import { useBloco, useSubtarefasDoBloco } from '@/state/selecoes';
+import { useBloco, useBlocoPuladoHoje, useSubtarefasDoBloco } from '@/state/selecoes';
 import { espaco, fonte, raio, sombraCard, useCores } from '@/theme';
 import { corDoBloco, iconeDoBloco } from '@/theme/icones';
 import { plural, rotuloData } from '@/util/formato';
@@ -30,6 +30,7 @@ export default function EditarBlocoTela() {
   const c = useCores();
   const esquema = useColorScheme() === 'dark' ? 'dark' : 'light';
   const hoje = useApp((s) => s.estado.dia);
+  const puladoHoje = useBlocoPuladoHoje(id);
   const [texto, setTexto] = useState('');
   const { rolagem, propsScroll } = useAutoRolagem();
   const { espacador, garantirVisivel } = useTeclado({
@@ -64,12 +65,16 @@ export default function EditarBlocoTela() {
       { rotulo: 'Renomear' },
       { rotulo: b.tipo === 'tarefa' ? 'Transformar em bloco de palavras' : 'Transformar em bloco de tarefas' },
       ...(b.tipo === 'aprendizado' ? [{ rotulo: 'Importar preset de palavras' }] : []),
+      { rotulo: puladoHoje ? 'Voltar pra hoje' : 'Pular bloco hoje' },
       { rotulo: 'Apagar bloco', destrutiva: true },
     ];
     const iApagar = opcoes.length - 1;
+    const iPular = opcoes.length - 2;
     const i = await escolherOpcao(opcoes);
     if (i === null) return;
-    if (i === 0) {
+    if (i === iPular) {
+      void useApp.getState().pularBlocoHoje(b.id, !puladoHoje);
+    } else if (i === 0) {
       const nome = await pedirTexto('Renomear bloco', undefined, b.nome);
       if (nome) void useApp.getState().salvarBloco({ ...b, nome });
     } else if (i === 1) {
@@ -136,6 +141,21 @@ export default function EditarBlocoTela() {
             </View>
             <Icone nome="chevron.right" tamanho={14} cor={c.textoFraco} />
           </Pressable>
+          {puladoHoje ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Bloco pulado hoje. Tocar para voltar pra hoje"
+              onPress={() => void useApp.getState().pularBlocoHoje(bloco.id, false)}
+              style={({ pressed }) => [estilos.pulado, { backgroundColor: c.superficieAlta, opacity: pressed ? 0.7 : 1 }]}>
+              <Icone nome="calendar.badge.clock" tamanho={16} cor={c.textoSuave} />
+              <Texto variante="pequeno" suave style={{ flex: 1 }}>
+                Pulado hoje: volta amanhã.
+              </Texto>
+              <Texto variante="pequeno" peso="600">
+                Voltar pra hoje
+              </Texto>
+            </Pressable>
+          ) : null}
           <Texto variante="legenda" suave peso="600" style={{ marginTop: espaco.m }}>
             {aprendizado ? 'BLOCO DE PALAVRAS · DIAS ATIVOS' : 'DIAS ATIVOS'}
           </Texto>
@@ -279,5 +299,13 @@ const estilos = StyleSheet.create({
     height: ALTURA_LINHA,
   },
   campo: { flex: 1, fontSize: fonte.corpo, height: '100%' },
+  pulado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.s,
+    paddingHorizontal: espaco.m,
+    paddingVertical: espaco.s,
+    borderRadius: raio.m,
+  },
   legenda: { flexDirection: 'row', gap: espaco.s, marginTop: espaco.xl, alignItems: 'flex-start' },
 });

@@ -19,6 +19,7 @@ const ANDROID: Partial<Record<SFSymbol, AndroidSymbol>> = {
   'book.closed': 'book',
   'briefcase': 'work',
   'calendar': 'calendar_today',
+  'calendar.badge.clock': 'event_upcoming',
   'car': 'directions_car',
   'cart': 'shopping_cart',
   'checklist': 'checklist',

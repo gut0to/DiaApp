@@ -5,6 +5,7 @@ import { aplicarGesto, desmarcarFeitoNaListaHoje, marcarFeitoNaListaHoje } from 
 import type { Backup } from '@/domain/backup';
 import { aplicarLado, efeitosInversos, passoDoResultado, type Passo } from '@/domain/desfazer';
 import { diaLogico } from '@/domain/dia';
+import { alternarPulo, type BlocosPulados } from '@/domain/fila';
 import { ultimoFeitoDoDia } from '@/domain/historico';
 import { mover, ordemNoFim } from '@/domain/ordem';
 import {
@@ -46,6 +47,8 @@ interface AppState {
   estado: EstadoDoDia;
   /** Eventos do dia corrente (para a lista Hoje e o "Continuar"). */
   eventosDoDia: EventoHistorico[];
+  /** Blocos pulados hoje ("Pular bloco hoje"). Só vale se `dia` for o dia corrente. */
+  pulados: BlocosPulados | null;
 
   iniciar(): Promise<void>;
   verificarVirada(): Promise<void>;
@@ -54,6 +57,8 @@ interface AppState {
   salvarBloco(bloco: Bloco): Promise<void>;
   apagarBloco(id: string): Promise<void>;
   moverBloco(id: string, destino: number): Promise<void>;
+  /** Tira (ou devolve) o bloco inteiro da fila de hoje. Amanhã ele volta normal. */
+  pularBlocoHoje(id: string, pular: boolean): Promise<void>;
 
   criarSubtarefa(blocoId: string, campos: Partial<Subtarefa> & { texto: string }): Promise<Subtarefa>;
   salvarSubtarefa(s: Subtarefa): Promise<void>;
@@ -123,18 +128,20 @@ export const useApp = create<AppState>()((set, get) => {
     subtarefas: [],
     estado: ESTADO_VAZIO,
     eventosDoDia: [],
+    pulados: null,
 
     async iniciar() {
       try {
         const db = await obterDb();
-        const [config, blocos, subtarefas, estadoSalvo] = await Promise.all([
+        const [config, blocos, subtarefas, estadoSalvo, pulados] = await Promise.all([
           configRepo.carregar(db),
           blocosRepo.listar(db),
           subtarefasRepo.listar(db),
           estadoRepo.carregar(db),
+          configRepo.carregarPulados(db),
         ]);
         const eventosDoDia = estadoSalvo ? await historicoRepo.listarDoDia(db, estadoSalvo.dia) : [];
-        set({ config, blocos, subtarefas, estado: estadoSalvo ?? ESTADO_VAZIO, eventosDoDia });
+        set({ config, blocos, subtarefas, estado: estadoSalvo ?? ESTADO_VAZIO, eventosDoDia, pulados });
         await get().verificarVirada();
         set({ carregado: true });
         const s = get();
@@ -194,6 +201,15 @@ export const useApp = create<AppState>()((set, get) => {
       set({ blocos: get().blocos.map((b) => porId.get(b.id) ?? b).sort((a, b) => a.ordem - b.ordem) });
       const db = await obterDb();
       await db.withTransactionAsync(() => blocosRepo.atualizarOrdens(db, alterados));
+    },
+
+    async pularBlocoHoje(id, pular) {
+      const dia = get().estado.dia;
+      if (!dia) return;
+      const pulados = alternarPulo(get().pulados, dia, id, pular);
+      set({ pulados });
+      const db = await obterDb();
+      await configRepo.salvarPulados(db, pulados);
     },
 
     async criarSubtarefa(blocoId, campos) {

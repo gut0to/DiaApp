@@ -1,5 +1,5 @@
 import { blocoAtivoEm, diaDaSemana } from './dia';
-import type { Bloco, EstadoDoDia, InstanteISO, ItemDoDia, Origem, Subtarefa } from './types';
+import type { Bloco, DiaISO, EstadoDoDia, Id, InstanteISO, ItemDoDia, Origem, Subtarefa } from './types';
 
 export interface CardDaFila {
   subtarefa: Subtarefa;
@@ -17,6 +17,23 @@ const GRUPO_ORIGEM: Record<Origem, number> = {
   aprendizado: 4,
 };
 
+/** Blocos que o usuário pulou num dia ("Pular bloco hoje"). Amanhã voltam normais. */
+export interface BlocosPulados {
+  dia: DiaISO;
+  ids: Id[];
+}
+
+/** Ids dos blocos pulados que valem para o dia `dia` (de outro dia = nenhum). */
+export function puladosDoDia(pulados: BlocosPulados | null, dia: DiaISO): ReadonlySet<Id> {
+  return new Set(pulados && pulados.dia === dia ? pulados.ids : []);
+}
+
+/** Liga/desliga o pulo de um bloco no dia (começa do zero se o salvo for de outro dia). */
+export function alternarPulo(pulados: BlocosPulados | null, dia: DiaISO, blocoId: Id, pular: boolean): BlocosPulados {
+  const atuais = [...puladosDoDia(pulados, dia)].filter((id) => id !== blocoId);
+  return { dia, ids: pular ? [...atuais, blocoId] : atuais };
+}
+
 export function adiadoVencido(item: ItemDoDia, agora: Date): boolean {
   return (
     item.status === 'adiado' &&
@@ -29,15 +46,17 @@ export function adiadoVencido(item: ItemDoDia, agora: Date): boolean {
  * Fila de cards do dia (derivada; nunca salva).
  * 1. Adiados vencidos (por adiadoAte) → 2. blocos de tarefa ativos, bloco por bloco
  * (rotina > sobra > pontual > não hoje de ontem) → 3. blocos de aprendizado, sempre no fim.
+ * Blocos em `pulados` ficam de fora hoje (os itens continuam pendentes e viram normalmente).
  */
 export function montarFila(
   estado: EstadoDoDia,
   blocos: Bloco[],
   subtarefas: Subtarefa[],
   agora: Date,
+  pulados: ReadonlySet<Id> = new Set(),
 ): CardDaFila[] {
   const dow = diaDaSemana(estado.dia);
-  const blocoPorId = new Map(blocos.map((b) => [b.id, b]));
+  const blocoPorId = new Map(blocos.filter((b) => !pulados.has(b.id)).map((b) => [b.id, b]));
   const subPorId = new Map(subtarefas.map((s) => [s.id, s]));
   const fila: CardDaFila[] = [];
   const vistos = new Set<string>();
@@ -72,7 +91,7 @@ export function montarFila(
   };
 
   const ativosOrdenados = [...blocos]
-    .filter((b) => blocoAtivoEm(b, dow))
+    .filter((b) => blocoAtivoEm(b, dow) && !pulados.has(b.id))
     .sort((a, b) => a.ordem - b.ordem);
 
   // 2. Blocos de tarefa, 3. blocos de aprendizado.
