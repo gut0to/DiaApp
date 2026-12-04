@@ -1,10 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView as ScrollHorizontal, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SeletorData } from '@/components/Seletores';
+import { useTecladoAndroid } from '@/components/teclado';
 import { Botao, Texto, Vazio } from '@/components/ui';
 import type { Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
@@ -20,6 +21,12 @@ export default function EditarSubtarefaTela() {
   const insets = useSafeAreaInsets();
   const c = useCores();
   const [form, setForm] = useState<Subtarefa | undefined>(original);
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offsetY = useRef(0);
+  const { espacador, garantirVisivel } = useTecladoAndroid({
+    rolarPara: (y) => rolagem.current?.scrollTo({ y, animated: true }),
+    offset: () => offsetY.current,
+  });
   const bloco = blocos.find((b) => b.id === form?.blocoId);
 
   if (!original || !bloco || !form) {
@@ -75,6 +82,11 @@ export default function EditarSubtarefaTela() {
         }}
       />
       <ScrollView
+        ref={rolagem}
+        onScroll={(e) => {
+          offsetY.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         style={{ flex: 1, backgroundColor: c.fundo }}
         contentContainerStyle={{ padding: espaco.l, paddingBottom: insets.bottom + 40, gap: espaco.l }}
         automaticallyAdjustKeyboardInsets
@@ -85,6 +97,7 @@ export default function EditarSubtarefaTela() {
             onChangeText={(t) => mudar({ texto: t })}
             style={estiloCampo}
             placeholderTextColor={c.textoFraco}
+            onFocus={garantirVisivel}
             placeholder={aprendizado ? 'ex.: efêmero' : 'ex.: Ligar fornecedor'}
             multiline={!aprendizado}
             autoFocus={false}
@@ -100,6 +113,7 @@ export default function EditarSubtarefaTela() {
                 style={estiloCampo}
                 placeholder="que dura pouco"
                 placeholderTextColor={c.textoFraco}
+                onFocus={garantirVisivel}
                 multiline
               />
             </Campo>
@@ -110,6 +124,7 @@ export default function EditarSubtarefaTela() {
                 style={estiloCampo}
                 placeholder="Foi uma alegria efêmera."
                 placeholderTextColor={c.textoFraco}
+                onFocus={garantirVisivel}
                 multiline
               />
             </Campo>
@@ -179,6 +194,7 @@ export default function EditarSubtarefaTela() {
         ) : null}
 
         <Botao titulo={aprendizado ? 'Apagar palavra' : 'Apagar subtarefa'} variante="perigo" onPress={apagar} style={{ marginTop: espaco.l }} />
+        {espacador}
       </ScrollView>
     </>
   );

@@ -9,6 +9,7 @@ import { escolherOpcao, pedirTexto, type Opcao } from '@/components/dialogos';
 import { DiasSemana } from '@/components/Seletores';
 import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
 import { ListaArrastavel } from '@/components/ListaArrastavel';
+import { useTecladoAndroid } from '@/components/teclado';
 import { Botao, BotaoIcone, Icone, Texto, Vazio } from '@/components/ui';
 import type { Bloco, Subtarefa } from '@/domain/types';
 import { importarPresetNoBloco } from '@/presets/importar';
@@ -31,6 +32,10 @@ export default function EditarBlocoTela() {
   const hoje = useApp((s) => s.estado.dia);
   const [texto, setTexto] = useState('');
   const { rolagem, propsScroll } = useAutoRolagem();
+  const { espacador, garantirVisivel } = useTecladoAndroid({
+    rolarPara: (y) => rolagem.ref.current?.scrollTo({ y, animated: true }),
+    offset: () => rolagem.offset.get(),
+  });
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
 
   if (!bloco) {
@@ -106,6 +111,10 @@ export default function EditarBlocoTela() {
       />
       <Animated.ScrollView
         {...propsScroll}
+        onContentSizeChange={(w, h) => {
+          propsScroll.onContentSizeChange(w, h);
+          garantirVisivel();
+        }}
         style={{ flex: 1, backgroundColor: c.fundo }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         automaticallyAdjustKeyboardInsets
@@ -205,6 +214,7 @@ export default function EditarBlocoTela() {
               submitBehavior="submit"
               onSubmitEditing={() => void adicionar()}
               autoCapitalize={aprendizado ? 'none' : 'sentences'}
+              onFocus={garantirVisivel}
             />
           </View>
           </View>
@@ -227,6 +237,7 @@ export default function EditarBlocoTela() {
             </Texto>
           </View>
         )}
+        {espacador}
       </Animated.ScrollView>
     </>
   );
