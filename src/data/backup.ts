@@ -44,6 +44,7 @@ export async function exportarBackup(db: SQLiteDatabase, agora: Date): Promise<v
   }
   await Sharing.shareAsync(arquivo.uri, {
     UTI: 'public.json',
+    mimeType: 'application/json', // Android usa o mimeType; no iOS o UTI tem precedência
     dialogTitle: 'Salvar backup do Desenrola',
   });
 }
