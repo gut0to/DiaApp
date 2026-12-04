@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 /**
  * Fonte única do "agora" do app. Em modo dev dá para adiantar o relógio
@@ -39,7 +40,14 @@ export function useAgora(intervaloMs = 30_000): Date {
   const [d, setD] = useState(agora);
   useEffect(() => {
     const t = setInterval(() => setD(agora()), intervaloMs);
-    return () => clearInterval(t);
+    // Ao voltar do background o intervalo estava parado: atualiza na hora.
+    const sub = AppState.addEventListener('change', (e) => {
+      if (e === 'active') setD(agora());
+    });
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
   }, [intervaloMs]);
   return d;
 }
