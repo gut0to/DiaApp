@@ -227,7 +227,8 @@ export const useApp = create<AppState>()((set, get) => {
     },
 
     async moverSubtarefa(blocoId, id, destino) {
-      const doBloco = get().subtarefas.filter((s) => s.blocoId === blocoId);
+      // Só as ativas: o destino vem da lista visível (sem as pontuais já concluídas).
+      const doBloco = get().subtarefas.filter((s) => s.blocoId === blocoId && s.concluidaEm === null);
       const alterados = mover(doBloco, id, destino);
       if (alterados.length === 0) return;
       const porId = new Map(alterados.map((s) => [s.id, s]));
