@@ -54,6 +54,12 @@ export default function CardsTela() {
     useCards.getState().pularBloco(ids);
   }
 
+  function editar() {
+    if (!atual) return;
+    useCards.getState().trazerParaFrente(atual.subtarefa.id);
+    router.push({ pathname: '/subtarefa/[id]', params: { id: atual.subtarefa.id } });
+  }
+
   const temOutroBloco = atual ? disponiveis.some((card) => card.bloco.id !== atual.bloco.id) : false;
 
   return (
@@ -82,6 +88,7 @@ export default function CardsTela() {
             frente={<Frente card={atual} />}
             verso={atual.bloco.tipo === 'aprendizado' ? <Verso card={atual} /> : undefined}
             onDecidir={(g) => void useCards.getState().decidir(atual.subtarefa.id, g)}
+            onEditar={editar}
           />
         ) : (
           <Fim
@@ -107,6 +114,9 @@ export default function CardsTela() {
           disabled={pilhas.desfazer.length === 0 || ocupado}
           onPress={() => void useCards.getState().desfazer()}
         />
+        {atual ? (
+          <Botao titulo="Editar" icone="pencil" variante="fantasma" compacto disabled={ocupado} onPress={editar} />
+        ) : null}
         <Botao
           titulo="Refazer"
           icone="arrow.uturn.forward"

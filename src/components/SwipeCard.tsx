@@ -45,6 +45,7 @@ export function SwipeCard({
   frente,
   verso,
   onDecidir,
+  onEditar,
   desabilitado,
 }: {
   ref?: Ref<SwipeCardRef>;
@@ -52,7 +53,10 @@ export function SwipeCard({
   frente: ReactNode;
   /** Verso (palavra: significado e exemplo). Toque vira o card. */
   verso?: ReactNode;
+  /** Gestos que decidem o card: cima, esquerda e direita (e "baixo" pelos botões). */
   onDecidir: (gesto: Gesto) => void;
+  /** Deslizar para baixo abre a edição; o card volta ao centro. */
+  onEditar: () => void;
   desabilitado?: boolean;
 }) {
   const c = useCores();
@@ -68,6 +72,11 @@ export function SwipeCard({
       gesto === 'direita' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning,
     );
     onDecidir(gesto);
+  }
+
+  function editar() {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onEditar();
   }
 
   function alternarVirado() {
@@ -120,9 +129,10 @@ export function SwipeCard({
         if (porVelocidade && direcaoDe(e.translationX, e.translationY, 30) === porVelocidade) d = porVelocidade;
       }
       passou.set(null);
-      if (!d) {
+      if (!d || d === 'baixo') {
         tx.set(withSpring(0, MOLA));
         ty.set(withSpring(0, MOLA));
+        if (d === 'baixo') scheduleOnRN(editar);
         return;
       }
       const a = alvo(d);
@@ -172,7 +182,14 @@ export function SwipeCard({
         <Animated.View style={[...faceBase, estiloFrente]}>{frente}</Animated.View>
         {verso ? <Animated.View style={[...faceBase, estilos.verso, estiloVerso]}>{verso}</Animated.View> : null}
         {(['cima', 'esquerda', 'direita', 'baixo'] as const).map((g) => (
-          <Selo key={g} gesto={g} tipo={tipo} cor={c.acoes[g]} tx={tx} ty={ty} />
+          <Selo
+            key={g}
+            gesto={g}
+            rotulo={g === 'baixo' ? 'Editar' : rotuloDoGesto(g, tipo)}
+            cor={g === 'baixo' ? c.texto : c.acoes[g]}
+            tx={tx}
+            ty={ty}
+          />
         ))}
       </Animated.View>
     </GestureDetector>
@@ -182,13 +199,13 @@ export function SwipeCard({
 /** Selo da ação que aparece no card conforme ele se aproxima do limiar. */
 function Selo({
   gesto,
-  tipo,
+  rotulo,
   cor,
   tx,
   ty,
 }: {
   gesto: Gesto;
-  tipo: TipoBloco;
+  rotulo: string;
   cor: string;
   tx: SharedValue<number>;
   ty: SharedValue<number>;
@@ -217,7 +234,7 @@ function Selo({
           : estilos.seloTopo;
   return (
     <Animated.View pointerEvents="none" style={[estilos.selo, posicao, { borderColor: cor }, estilo]}>
-      <Text style={[estilos.seloTexto, { color: cor }]}>{rotuloDoGesto(gesto, tipo)}</Text>
+      <Text style={[estilos.seloTexto, { color: cor }]}>{rotulo}</Text>
     </Animated.View>
   );
 }

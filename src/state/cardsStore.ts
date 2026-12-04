@@ -30,6 +30,10 @@ interface CardsState {
   refazer(): Promise<void>;
   pularBloco(idsDoBloco: string[]): void;
   recomecar(): void;
+  /** Card em edição volta para a frente quando a edição terminar. */
+  trazerParaFrente(subtarefaId: string): void;
+  /** Mudou de bloco: entra na ordem do bloco novo, sem furar a fila. */
+  soltarFrente(subtarefaId: string): void;
 }
 
 export const useCards = create<CardsState>()((set, get) => ({
@@ -99,5 +103,13 @@ export const useCards = create<CardsState>()((set, get) => ({
 
   recomecar() {
     set({ pulados: [], frente: null });
+  },
+
+  trazerParaFrente(subtarefaId) {
+    set({ frente: subtarefaId, pulados: get().pulados.filter((p) => p !== subtarefaId) });
+  },
+
+  soltarFrente(subtarefaId) {
+    if (get().frente === subtarefaId) set({ frente: null });
   },
 }));
