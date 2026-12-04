@@ -11,7 +11,7 @@ import type { Gesto } from '@/domain/types';
 import { pedirPermissao, sincronizarNotificacoes } from '@/notifications';
 import { useApp } from '@/state/appStore';
 import { agora } from '@/state/relogio';
-import { espaco, raio, useCores } from '@/theme';
+import { espaco, raio, sombraCard, useCores } from '@/theme';
 
 const GESTOS: { gesto: Gesto; icone: NomeIcone; rotulo: string; explicacao: string }[] = [
   { gesto: 'cima', icone: 'arrow.up', rotulo: rotuloDoGesto('cima', 'tarefa'), explicacao: 'tem que sair hoje' },
@@ -56,7 +56,7 @@ export default function OnboardingTela() {
             </Texto>
             <View style={estilos.gestos}>
               {GESTOS.map(({ gesto, icone, rotulo, explicacao }) => (
-                <View key={gesto} style={[estilos.gesto, { backgroundColor: c.superficie, borderColor: c.borda }]}>
+                <View key={gesto} style={[estilos.gesto, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
                   <Icone nome={icone} tamanho={22} cor={gesto === 'baixo' ? c.texto : c.acoes[gesto]} />
                   <Texto peso="700" style={{ color: gesto === 'baixo' ? c.texto : c.acoes[gesto], marginTop: espaco.s }}>
                     {rotulo}
@@ -88,7 +88,7 @@ export default function OnboardingTela() {
               O app usa notificações só para três coisas: bom dia no seu horário, quando um item adiado volta e, no fim
               da tarde, se ainda sobrou algo em Hoje. Sem permissão, tudo funciona igual, só sem avisos.
             </Texto>
-            <View style={[estilos.exemplo, { backgroundColor: c.superficie, borderColor: c.borda }]}>
+            <View style={[estilos.exemplo, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
               <View style={{ flex: 1 }}>
                 <Texto peso="600">Criar um bloco “Rotina”</Texto>
                 <Texto variante="legenda" suave>
@@ -126,7 +126,6 @@ const estilos = StyleSheet.create({
     padding: espaco.l,
     borderRadius: raio.l,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
   },
   exemplo: {
     flexDirection: 'row',
@@ -135,7 +134,6 @@ const estilos = StyleSheet.create({
     padding: espaco.l,
     borderRadius: raio.m,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
     marginTop: espaco.xxl,
   },
 });

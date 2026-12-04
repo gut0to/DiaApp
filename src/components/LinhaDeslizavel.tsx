@@ -55,7 +55,7 @@ export function LinhaDeslizavel({
         <Text style={estilos.rotulo}>{rotulo}</Text>
       </Pressable>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[estilos.frente, { backgroundColor: c.fundo }, frente]}>{children}</Animated.View>
+        <Animated.View style={[estilos.frente, { backgroundColor: c.superficie }, frente]}>{children}</Animated.View>
       </GestureDetector>
     </View>
   );

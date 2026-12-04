@@ -13,7 +13,7 @@ import { useApp } from '@/state/appStore';
 import { useCards } from '@/state/cardsStore';
 import { useAgora } from '@/state/relogio';
 import { progressoDoBloco, useFila, useProximosAdiados } from '@/state/selecoes';
-import { espaco, raio, useCores } from '@/theme';
+import { espaco, raio, sombraCard, useCores } from '@/theme';
 import { hora, plural } from '@/util/formato';
 
 const BOTOES: { gesto: Gesto; icone: NomeIcone }[] = [
@@ -139,7 +139,7 @@ export default function CardsTela() {
                 onPress={() => cardRef.current?.lancar(gesto)}
                 style={({ pressed }) => [
                   estilos.acao,
-                  { backgroundColor: c.superficie, borderColor: c.borda, opacity: pressed ? 0.6 : 1 },
+                  { backgroundColor: c.superficie, opacity: pressed ? 0.6 : 1, ...sombraCard(c) },
                 ]}>
                 <Icone nome={icone} tamanho={18} cor={c.acoes[gesto]} />
                 <Texto variante="legenda" peso="600" style={{ color: c.acoes[gesto] }} numberOfLines={1}>
@@ -302,10 +302,9 @@ const estilos = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: raio.m,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
   },
   fim: { alignItems: 'center', paddingHorizontal: espaco.l, width: '100%' },
 });

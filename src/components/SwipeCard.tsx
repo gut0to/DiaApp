@@ -174,7 +174,7 @@ export function SwipeCard({
     opacity: giro.get() >= 0.5 ? 1 : 0,
   }));
 
-  const faceBase = [estilos.face, { backgroundColor: c.superficie, borderColor: c.borda }];
+  const faceBase = [estilos.face, { backgroundColor: c.superficie, shadowOpacity: c.sombra === 'rgba(0, 0, 0, 0)' ? 0 : 0.1 }];
 
   return (
     <GestureDetector gesture={gesto}>
@@ -249,7 +249,6 @@ const estilos = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     borderRadius: raio.card,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
     backfaceVisibility: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.08,

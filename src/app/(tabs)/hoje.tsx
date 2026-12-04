@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,7 +10,8 @@ import type { Bloco, Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
 import { useAgora } from '@/state/relogio';
 import { useFila } from '@/state/selecoes';
-import { espaco, useCores } from '@/theme';
+import { espaco, raio, sombraCard, useCores } from '@/theme';
+import { corDoBloco, iconeDoBloco } from '@/theme/icones';
 import { plural } from '@/util/formato';
 
 interface Grupo {
@@ -20,6 +21,7 @@ interface Grupo {
 
 export default function HojeTela() {
   const c = useCores();
+  const esquema = useColorScheme() === 'dark' ? 'dark' : 'light';
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const agora = useAgora();
@@ -81,10 +83,13 @@ export default function HojeTela() {
       ) : (
         <>
           {grupos.map((g) => (
-            <View key={g.bloco.id} style={{ marginTop: espaco.l }}>
-              <Texto variante="legenda" suave peso="700" style={estilos.tituloGrupo}>
-                {g.bloco.nome.toUpperCase()}
-              </Texto>
+            <View key={g.bloco.id} style={[estilos.grupo, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
+              <View style={estilos.tituloGrupo}>
+                <Icone nome={iconeDoBloco(g.bloco.icone)} tamanho={18} cor={corDoBloco(g.bloco.cor, esquema)} />
+                <Texto variante="pequeno" peso="700" style={{ letterSpacing: 0.3 }}>
+                  {g.bloco.nome.toLocaleUpperCase('pt-BR')}
+                </Texto>
+              </View>
               {g.itens.map(({ sub, feito }) => (
                 <Animated.View key={sub.id} layout={LinearTransition} entering={FadeIn} exiting={FadeOut}>
                   <Pressable
@@ -92,7 +97,7 @@ export default function HojeTela() {
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: feito }}
                     accessibilityLabel={sub.texto}
-                    style={({ pressed }) => [estilos.linha, { borderBottomColor: c.borda, opacity: pressed ? 0.6 : 1 }]}>
+                    style={({ pressed }) => [estilos.linha, { opacity: pressed ? 0.6 : 1 }]}>
                     <Icone
                       nome={feito ? 'checkmark.circle.fill' : 'circle'}
                       tamanho={24}
@@ -122,14 +127,13 @@ export default function HojeTela() {
 }
 
 const estilos = StyleSheet.create({
-  tituloGrupo: { marginHorizontal: espaco.l, marginBottom: espaco.xs, letterSpacing: 0.6 },
+  grupo: { marginHorizontal: espaco.l, marginTop: espaco.l, borderRadius: raio.l, borderCurve: 'continuous', paddingVertical: espaco.s },
+  tituloGrupo: { flexDirection: 'row', alignItems: 'center', gap: espaco.s, paddingHorizontal: espaco.l, paddingTop: espaco.s, paddingBottom: espaco.xs },
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaco.m,
-    paddingVertical: 14,
-    paddingRight: espaco.l,
-    marginLeft: espaco.l,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 12,
+    paddingHorizontal: espaco.l,
   },
 });

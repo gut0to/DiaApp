@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { espaco, fonte, raio, useCores } from '@/theme';
+import { espaco, fonte, raio, sombraCard, useCores } from '@/theme';
 
 type VarianteTexto = 'titulo' | 'subtitulo' | 'corpo' | 'pequeno' | 'legenda';
 
@@ -63,7 +63,7 @@ export function Botao({
 }) {
   const c = useCores();
   const fundo =
-    variante === 'primario' ? c.destaque : variante === 'secundario' ? c.superficieAlta : 'transparent';
+    variante === 'primario' ? c.destaque : variante === 'secundario' ? c.superficie : 'transparent';
   const corTexto =
     cor ?? (variante === 'primario' ? c.sobreDestaque : variante === 'perigo' ? c.perigo : c.texto);
   return (
@@ -148,7 +148,9 @@ export function Secao({ titulo, children }: { titulo?: string; children: ReactNo
           {titulo}
         </Texto>
       ) : null}
-      <View style={[estilos.secao, { backgroundColor: c.superficie, borderColor: c.borda }]}>{children}</View>
+      <View style={[estilos.secaoSombra, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
+        <View style={estilos.secao}>{children}</View>
+      </View>
     </View>
   );
 }
@@ -208,13 +210,8 @@ const estilos = StyleSheet.create({
     gap: espaco.m,
   },
   vazio: { alignItems: 'center', paddingHorizontal: espaco.xxl, paddingVertical: 48 },
-  secao: {
-    marginHorizontal: espaco.l,
-    borderRadius: raio.m,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
+  secaoSombra: { marginHorizontal: espaco.l, borderRadius: raio.l, borderCurve: 'continuous' },
+  secao: { borderRadius: raio.l, borderCurve: 'continuous', overflow: 'hidden' },
   linhaSecao: {
     flexDirection: 'row',
     alignItems: 'center',

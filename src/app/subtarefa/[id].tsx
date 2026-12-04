@@ -61,7 +61,7 @@ export default function EditarSubtarefaTela() {
     ]);
   }
 
-  const estiloCampo = [estilos.campo, { backgroundColor: c.superficie, borderColor: c.borda, color: c.texto }];
+  const estiloCampo = [estilos.campo, { backgroundColor: c.superficie, color: c.texto }];
 
   return (
     <>
@@ -208,7 +208,7 @@ function LinhaSwitch({
 }) {
   const c = useCores();
   return (
-    <View style={[estilos.switch, { backgroundColor: c.superficie, borderColor: c.borda }]}>
+    <View style={[estilos.switch, { backgroundColor: c.superficie }]}>
       <View style={{ flex: 1 }}>
         <Texto peso="600">{titulo}</Texto>
         <Texto variante="legenda" suave>
@@ -223,7 +223,6 @@ function LinhaSwitch({
 const estilos = StyleSheet.create({
   campo: {
     fontSize: fonte.corpo,
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: raio.m,
     borderCurve: 'continuous',
     paddingHorizontal: espaco.m,
@@ -244,6 +243,5 @@ const estilos = StyleSheet.create({
     padding: espaco.m,
     borderRadius: raio.m,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
   },
 });

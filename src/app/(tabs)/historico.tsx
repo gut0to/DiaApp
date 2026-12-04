@@ -7,7 +7,7 @@ import { Cabecalho, Icone, Texto, Vazio, type NomeIcone } from '@/components/ui'
 import { agruparPorDia, type DiaDoHistorico } from '@/domain/historico';
 import type { AcaoHistorico } from '@/domain/types';
 import { useApp } from '@/state/appStore';
-import { espaco, useCores, type Cores } from '@/theme';
+import { espaco, raio, sombraCard, useCores, type Cores } from '@/theme';
 import { diaLongo, hora } from '@/util/formato';
 
 const ACAO: Record<AcaoHistorico, { rotulo: string; icone: NomeIcone; cor: (c: Cores) => string }> = {
@@ -63,7 +63,7 @@ export default function HistoricoTela() {
         const aberto = abertos.has(item.dia) || (item.dia === hoje && abertos.size === 0);
         const k = item.contagem;
         return (
-          <View style={[estilos.dia, { borderBottomColor: c.borda }]}>
+          <View style={[estilos.dia, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
             <Pressable
               onPress={() => alternar(item.dia)}
               accessibilityRole="button"
@@ -120,9 +120,16 @@ function Numero({ icone, valor, cor, rotulo }: { icone: NomeIcone; valor: number
 }
 
 const estilos = StyleSheet.create({
-  dia: { marginLeft: espaco.l, borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: espaco.s },
-  cabecalhoDia: { flexDirection: 'row', alignItems: 'center', paddingVertical: espaco.m, paddingRight: espaco.l },
+  dia: {
+    marginHorizontal: espaco.l,
+    marginBottom: espaco.m,
+    borderRadius: raio.l,
+    borderCurve: 'continuous',
+    paddingHorizontal: espaco.l,
+    paddingBottom: espaco.s,
+  },
+  cabecalhoDia: { flexDirection: 'row', alignItems: 'center', paddingVertical: espaco.l },
   contagem: { flexDirection: 'row', gap: espaco.l },
   numero: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  evento: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s, paddingVertical: 6, paddingRight: espaco.l },
+  evento: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s, paddingVertical: 6 },
 });
