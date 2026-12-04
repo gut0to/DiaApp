@@ -13,6 +13,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useCores } from '@/theme';
 
+import type { Rolagem } from './autoRolagem';
+
 import { Icone } from './ui';
 
 /**
@@ -26,6 +28,8 @@ interface Props<T extends { id: string }> {
   alturaItem: number;
   renderItem: (item: T, alca: ReactNode) => ReactNode;
   onMover: (id: string, destino: number) => void;
+  /** Rolagem da tela que contém a lista (rola sozinha perto das bordas). */
+  rolagem?: Rolagem;
 }
 
 const MOLA = { damping: 22, stiffness: 260, mass: 0.6 };
@@ -37,7 +41,7 @@ function vibrarSelecao() {
   void Haptics.selectionAsync();
 }
 
-export function ListaArrastavel<T extends { id: string }>({ itens, alturaItem, renderItem, onMover }: Props<T>) {
+export function ListaArrastavel<T extends { id: string }>({ itens, alturaItem, renderItem, onMover, rolagem }: Props<T>) {
   const posicoes = useSharedValue<Record<string, number>>({});
   const chave = itens.map((i) => i.id).join('|');
 
@@ -60,6 +64,7 @@ export function ListaArrastavel<T extends { id: string }>({ itens, alturaItem, r
           altura={alturaItem}
           posicoes={posicoes}
           onMover={onMover}
+          rolagem={rolagem}
           render={(alca) => renderItem(item, alca)}
         />
       ))}
@@ -74,6 +79,7 @@ function Linha({
   altura,
   posicoes,
   onMover,
+  rolagem,
   render,
 }: {
   id: string;
@@ -82,12 +88,46 @@ function Linha({
   altura: number;
   posicoes: SharedValue<Record<string, number>>;
   onMover: (id: string, destino: number) => void;
+  rolagem?: Rolagem;
   render: (alca: ReactNode) => ReactNode;
 }) {
   const c = useCores();
   const topo = useSharedValue(indiceInicial * altura);
   const inicio = useSharedValue(0);
   const ativo = useSharedValue(false);
+  const translacao = useSharedValue(0);
+  const offsetInicio = useSharedValue(0);
+  const semRolagem = useSharedValue(0);
+  const offset = rolagem?.offset ?? semRolagem;
+  const dedoY = rolagem?.dedoY;
+  const iniciarRolagem = rolagem?.iniciar;
+  const pararRolagem = rolagem?.parar;
+
+  /** Posição = início + dedo + quanto a tela rolou desde que o arraste começou. */
+  const atualizar = () => {
+    'worklet';
+    const max = (quantidade - 1) * altura;
+    const bruto = inicio.get() + translacao.get() + (offset.get() - offsetInicio.get());
+    topo.set(Math.min(Math.max(bruto, -altura * 0.3), max + altura * 0.3));
+    const novo = Math.min(Math.max(Math.round(topo.get() / altura), 0), quantidade - 1);
+    const atual = posicoes.get()[id];
+    if (atual === undefined || novo === atual) return;
+    const mapa = { ...posicoes.get() };
+    for (const k of Object.keys(mapa)) {
+      if (mapa[k] === novo) mapa[k] = atual;
+    }
+    mapa[id] = novo;
+    posicoes.set(mapa);
+    scheduleOnRN(vibrarSelecao);
+  };
+
+  // A tela rolou sozinha com o dedo parado: o item acompanha.
+  useAnimatedReaction(
+    () => offset.get(),
+    (atual, anterior) => {
+      if (ativo.get() && atual !== anterior) atualizar();
+    },
+  );
 
   useAnimatedReaction(
     () => posicoes.get()[id],
@@ -99,31 +139,27 @@ function Linha({
 
   const pan = usePanGesture({
     minDistance: 1,
-    onActivate: () => {
+    onActivate: (e) => {
       'worklet';
       ativo.set(true);
       inicio.set(topo.get());
+      translacao.set(0);
+      offsetInicio.set(offset.get());
+      if (dedoY) dedoY.set(e.absoluteY);
+      if (iniciarRolagem) scheduleOnRN(iniciarRolagem);
       scheduleOnRN(vibrarLeve);
     },
     onUpdate: (e) => {
       'worklet';
-      const max = (quantidade - 1) * altura;
-      topo.set(Math.min(Math.max(inicio.get() + e.translationY, -altura * 0.3), max + altura * 0.3));
-      const novo = Math.min(Math.max(Math.round(topo.get() / altura), 0), quantidade - 1);
-      const atual = posicoes.get()[id];
-      if (atual === undefined || novo === atual) return;
-      const mapa = { ...posicoes.get() };
-      for (const k of Object.keys(mapa)) {
-        if (mapa[k] === novo) mapa[k] = atual;
-      }
-      mapa[id] = novo;
-      posicoes.set(mapa);
-      scheduleOnRN(vibrarSelecao);
+      translacao.set(e.translationY);
+      if (dedoY) dedoY.set(e.absoluteY);
+      atualizar();
     },
     onFinalize: () => {
       'worklet';
       if (!ativo.get()) return;
       ativo.set(false);
+      if (pararRolagem) scheduleOnRN(pararRolagem);
       const destino = posicoes.get()[id] ?? 0;
       topo.set(withSpring(destino * altura, MOLA));
       scheduleOnRN(onMover, id, destino);

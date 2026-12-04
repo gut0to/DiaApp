@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActionSheetIOS, Alert, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAutoRolagem } from '@/components/autoRolagem';
 import { DiasSemana } from '@/components/Seletores';
 import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
 import { ListaArrastavel } from '@/components/ListaArrastavel';
@@ -28,6 +29,7 @@ export default function EditarBlocoTela() {
   const esquema = useColorScheme() === 'dark' ? 'dark' : 'light';
   const hoje = useApp((s) => s.estado.dia);
   const [texto, setTexto] = useState('');
+  const { rolagem, propsScroll } = useAutoRolagem();
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
 
   if (!bloco) {
@@ -112,7 +114,8 @@ export default function EditarBlocoTela() {
           headerRight: () => <BotaoIcone icone="ellipsis.circle" rotulo="Mais opções" onPress={() => mais(bloco)} />,
         }}
       />
-      <ScrollView
+      <Animated.ScrollView
+        {...propsScroll}
         style={{ flex: 1, backgroundColor: c.fundo }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         automaticallyAdjustKeyboardInsets
@@ -153,6 +156,7 @@ export default function EditarBlocoTela() {
               itens={ativas}
               alturaItem={ALTURA_LINHA}
               onMover={(sid, destino) => void useApp.getState().moverSubtarefa(bloco.id, sid, destino)}
+              rolagem={rolagem}
               renderItem={(s, alca) => (
                 <LinhaDeslizavel onApagar={() => apagar(s)}>
                   <View style={[estilos.linha, { borderBottomColor: c.borda }]}>
@@ -233,7 +237,7 @@ export default function EditarBlocoTela() {
             </Texto>
           </View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </>
   );
 }

@@ -11,6 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import type { Rolagem } from './autoRolagem';
+
 /**
  * Grade de cards reordenável: segure um card (long-press) e arraste.
  * Os outros abrem espaço enquanto você move. Células de tamanho fixo.
@@ -25,6 +27,8 @@ interface Props<T extends { id: string }> {
   fim?: ReactNode;
   renderItem: (item: T) => ReactNode;
   onMover: (id: string, destino: number) => void;
+  /** Rolagem da tela que contém a grade (rola sozinha perto das bordas). */
+  rolagem?: Rolagem;
 }
 
 const MOLA = { damping: 22, stiffness: 240, mass: 0.7 };
@@ -45,6 +49,7 @@ export function GradeArrastavel<T extends { id: string }>({
   fim,
   renderItem,
   onMover,
+  rolagem,
 }: Props<T>) {
   const [largura, setLargura] = useState(0);
   const posicoes = useSharedValue<Record<string, number>>({});
@@ -87,7 +92,8 @@ export function GradeArrastavel<T extends { id: string }>({
               quantidade={itens.length}
               geo={geo}
               posicoes={posicoes}
-              onMover={onMover}>
+              onMover={onMover}
+              rolagem={rolagem}>
               {renderItem(item)}
             </Celula>
           ))}
@@ -126,6 +132,7 @@ function Celula({
   geo,
   posicoes,
   onMover,
+  rolagem,
   children,
 }: {
   id: string;
@@ -134,6 +141,7 @@ function Celula({
   geo: Geo;
   posicoes: SharedValue<Record<string, number>>;
   onMover: (id: string, destino: number) => void;
+  rolagem?: Rolagem;
   children: ReactNode;
 }) {
   const inicial = posDoSlot(indiceInicial + geo.fixos, geo);
@@ -142,6 +150,45 @@ function Celula({
   const inicioX = useSharedValue(0);
   const inicioY = useSharedValue(0);
   const ativo = useSharedValue(false);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const offsetInicio = useSharedValue(0);
+  const semRolagem = useSharedValue(0);
+  const offset = rolagem?.offset ?? semRolagem;
+  const dedoY = rolagem?.dedoY;
+  const iniciarRolagem = rolagem?.iniciar;
+  const pararRolagem = rolagem?.parar;
+
+  /** Posição = início + dedo + quanto a tela rolou desde que o arraste começou. */
+  const atualizar = () => {
+    'worklet';
+    x.set(inicioX.get() + tx.get());
+    y.set(inicioY.get() + ty.get() + (offset.get() - offsetInicio.get()));
+    const col = Math.min(Math.max(Math.round(x.get() / (geo.larguraCelula + geo.espaco)), 0), geo.colunas - 1);
+    const lin = Math.max(Math.round(y.get() / (geo.alturaCelula + geo.espaco)), 0);
+    const novo = Math.min(Math.max(lin * geo.colunas + col - geo.fixos, 0), quantidade - 1);
+    const mapa = posicoes.get();
+    const atual = mapa[id];
+    if (atual === undefined || novo === atual) return;
+    // Move (não troca): tira da posição atual e insere na nova.
+    const ordem = Object.keys(mapa).sort((a, b) => mapa[a] - mapa[b]);
+    ordem.splice(atual, 1);
+    ordem.splice(novo, 0, id);
+    const novoMapa: Record<string, number> = {};
+    ordem.forEach((k, i) => {
+      novoMapa[k] = i;
+    });
+    posicoes.set(novoMapa);
+    scheduleOnRN(vibrarSelecao);
+  };
+
+  // A tela rolou sozinha com o dedo parado: o card acompanha.
+  useAnimatedReaction(
+    () => offset.get(),
+    (atual, anterior) => {
+      if (ativo.get() && atual !== anterior) atualizar();
+    },
+  );
 
   useAnimatedReaction(
     () => posicoes.get()[id],
@@ -170,41 +217,31 @@ function Celula({
 
   const pan = usePanGesture({
     activateAfterLongPress: 350,
-    onActivate: () => {
+    cancelsJSResponder: true,
+    onActivate: (e) => {
       'worklet';
       ativo.set(true);
       inicioX.set(x.get());
       inicioY.set(y.get());
+      tx.set(0);
+      ty.set(0);
+      offsetInicio.set(offset.get());
+      if (dedoY) dedoY.set(e.absoluteY);
+      if (iniciarRolagem) scheduleOnRN(iniciarRolagem);
       scheduleOnRN(vibrarForte);
     },
     onUpdate: (e) => {
       'worklet';
-      x.set(inicioX.get() + e.translationX);
-      y.set(inicioY.get() + e.translationY);
-      const col = Math.min(
-        Math.max(Math.round(x.get() / (geo.larguraCelula + geo.espaco)), 0),
-        geo.colunas - 1,
-      );
-      const lin = Math.max(Math.round(y.get() / (geo.alturaCelula + geo.espaco)), 0);
-      const novo = Math.min(Math.max(lin * geo.colunas + col - geo.fixos, 0), quantidade - 1);
-      const mapa = posicoes.get();
-      const atual = mapa[id];
-      if (atual === undefined || novo === atual) return;
-      // Move (não troca): tira da posição atual e insere na nova.
-      const ordem = Object.keys(mapa).sort((a, b) => mapa[a] - mapa[b]);
-      ordem.splice(atual, 1);
-      ordem.splice(novo, 0, id);
-      const novoMapa: Record<string, number> = {};
-      ordem.forEach((k, i) => {
-        novoMapa[k] = i;
-      });
-      posicoes.set(novoMapa);
-      scheduleOnRN(vibrarSelecao);
+      tx.set(e.translationX);
+      ty.set(e.translationY);
+      if (dedoY) dedoY.set(e.absoluteY);
+      atualizar();
     },
     onFinalize: () => {
       'worklet';
       if (!ativo.get()) return;
       ativo.set(false);
+      if (pararRolagem) scheduleOnRN(pararRolagem);
       const destino = posicoes.get()[id] ?? 0;
       const p = posDoSlot(destino + geo.fixos, geo);
       x.set(withSpring(p.x, MOLA));

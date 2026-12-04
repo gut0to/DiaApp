@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { ActionSheetIOS, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAutoRolagem } from '@/components/autoRolagem';
 import { CardBloco, CardGrade } from '@/components/CardBloco';
 import { GradeArrastavel } from '@/components/GradeArrastavel';
 import { BotaoIcone, Texto } from '@/components/ui';
@@ -28,6 +29,7 @@ export default function BlocosTela() {
   const jaComecou = useApp((s) => s.eventosDoDia.length > 0);
   const fila = useFila(agora);
   const proximos = useProximosAdiados(agora);
+  const { rolagem, propsScroll } = useAutoRolagem();
 
   const lado = (width - MARGEM * 2 - ESPACO_GRADE) / 2;
 
@@ -82,7 +84,8 @@ export default function BlocosTela() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.fundo }}>
-      <ScrollView
+      <Animated.ScrollView
+        {...propsScroll}
         contentContainerStyle={{
           paddingTop: insets.top + 64,
           paddingBottom: insets.bottom + 110,
@@ -95,6 +98,7 @@ export default function BlocosTela() {
           fixosNoInicio={[cardHoje]}
           fim={cardNovo}
           onMover={(id, destino) => void useApp.getState().moverBloco(id, destino)}
+          rolagem={rolagem}
           renderItem={(bloco) => (
             <CardBloco
               bloco={bloco}
@@ -108,7 +112,7 @@ export default function BlocosTela() {
             Crie seu primeiro bloco: a Rotina, um projeto, uma pessoa.{'\n'}Segure um card para mudar a ordem.
           </Texto>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={[estilos.topo, { top: insets.top + 8 }]} pointerEvents="box-none">
         <Texto variante="pequeno" suave peso="600" style={{ flex: 1 }} numberOfLines={1}>
