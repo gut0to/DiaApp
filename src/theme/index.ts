@@ -68,10 +68,8 @@ export function coresDoEsquema(esquema: 'light' | 'dark'): Cores {
 
 /** Sombra suave dos cards brancos (some no escuro). */
 export function sombraCard(c: Cores) {
+  // boxShadow funciona nos dois sistemas (as props shadow* são só do iOS).
   return {
-    shadowColor: '#14141E',
-    shadowOpacity: c.sombra === 'rgba(0, 0, 0, 0)' ? 0 : 0.07,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
+    boxShadow: c.sombra === 'rgba(0, 0, 0, 0)' ? 'none' : '0px 6px 18px rgba(20, 20, 30, 0.07)',
   } as const;
 }
