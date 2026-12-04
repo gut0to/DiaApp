@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,14 +27,23 @@ export default function OnboardingTela() {
   const [passo, setPasso] = useState(0);
   const [horario, setHorario] = useState(useApp.getState().config.horarioAcordar);
   const [exemplo, setExemplo] = useState(false);
+  const concluindo = useRef(false);
 
   async function concluir(pedir: boolean) {
-    if (pedir) await pedirPermissao();
-    if (exemplo) await useApp.getState().criarBloco('Rotina', 'tarefa');
-    await useApp.getState().salvarConfig({ horarioAcordar: horario, onboardingConcluido: true });
-    const s = useApp.getState();
-    await sincronizarNotificacoes(s.estado, s.subtarefas, s.config, agora());
-    router.replace('/');
+    // Trava contra toque duplo (criaria dois blocos Rotina).
+    if (concluindo.current) return;
+    concluindo.current = true;
+    try {
+      if (pedir) await pedirPermissao();
+      if (exemplo) await useApp.getState().criarBloco('Rotina', 'tarefa');
+      await useApp.getState().salvarConfig({ horarioAcordar: horario, onboardingConcluido: true });
+      const s = useApp.getState();
+      await sincronizarNotificacoes(s.estado, s.subtarefas, s.config, agora());
+      router.replace('/');
+    } catch (e) {
+      concluindo.current = false;
+      throw e;
+    }
   }
 
   return (
