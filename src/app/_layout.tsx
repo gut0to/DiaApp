@@ -90,6 +90,7 @@ export default function RootLayout() {
               options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false }}
             />
             <Stack.Screen name="config" options={{ presentation: 'modal', title: 'Configurações' }} />
+            <Stack.Screen name="aparencia/[id]" options={{ presentation: 'modal', title: 'Ícone e cor' }} />
           </Stack.Protected>
           <Stack.Protected guard={!onboardingConcluido}>
             <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />

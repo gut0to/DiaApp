@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { ActionSheetIOS, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +12,8 @@ import type { Bloco, Subtarefa } from '@/domain/types';
 import { importarPresetNoBloco } from '@/presets/importar';
 import { useApp } from '@/state/appStore';
 import { useBloco, useSubtarefasDoBloco } from '@/state/selecoes';
-import { espaco, fonte, raio, useCores } from '@/theme';
+import { espaco, fonte, raio, sombraCard, useCores } from '@/theme';
+import { corDoBloco, iconeDoBloco } from '@/theme/icones';
 import { plural, rotuloData } from '@/util/formato';
 
 const ALTURA_LINHA = 60;
@@ -24,6 +25,7 @@ export default function EditarBlocoTela() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const c = useCores();
+  const esquema = useColorScheme() === 'dark' ? 'dark' : 'light';
   const hoje = useApp((s) => s.estado.dia);
   const [texto, setTexto] = useState('');
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
@@ -116,15 +118,32 @@ export default function EditarBlocoTela() {
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled">
         <View style={{ paddingHorizontal: espaco.l, paddingTop: espaco.s, gap: espaco.s }}>
-          <Texto variante="legenda" suave peso="600">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mudar ícone e cor"
+            onPress={() => router.push({ pathname: '/aparencia/[id]', params: { id: bloco.id } })}
+            style={({ pressed }) => [estilos.aparencia, { backgroundColor: c.superficie, opacity: pressed ? 0.7 : 1, ...sombraCard(c) }]}>
+            <Icone nome={iconeDoBloco(bloco.icone)} tamanho={28} cor={corDoBloco(bloco.cor, esquema)} />
+            <View style={{ flex: 1 }}>
+              <Texto peso="700" numberOfLines={1}>
+                {bloco.nome.toLocaleUpperCase('pt-BR')}
+              </Texto>
+              <Texto variante="legenda" suave>
+                Tocar para mudar ícone e cor
+              </Texto>
+            </View>
+            <Icone nome="chevron.right" tamanho={14} cor={c.textoFraco} />
+          </Pressable>
+          <Texto variante="legenda" suave peso="600" style={{ marginTop: espaco.m }}>
             {aprendizado ? 'BLOCO DE PALAVRAS · DIAS ATIVOS' : 'DIAS ATIVOS'}
           </Texto>
           <DiasSemana valor={bloco.diasSemana} onChange={(dias) => void useApp.getState().salvarBloco({ ...bloco, diasSemana: dias })} />
         </View>
 
-        <View style={{ marginTop: espaco.xl }}>
+        <View style={[estilos.cartao, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
+          <View style={estilos.cartaoDentro}>
           {ativas.length === 0 ? (
-            <Texto suave style={{ paddingHorizontal: espaco.l, paddingBottom: espaco.m }}>
+            <Texto suave style={{ paddingHorizontal: espaco.l, paddingVertical: espaco.m }}>
               {aprendizado
                 ? 'Adicione palavras abaixo ou importe o preset pronto.'
                 : 'Adicione as subtarefas na ordem em que quer fazer. Arraste ≡ para mudar a prioridade.'}
@@ -194,8 +213,9 @@ export default function EditarBlocoTela() {
               autoCapitalize={aprendizado ? 'none' : 'sentences'}
             />
           </View>
+          </View>
           {concluidas > 0 ? (
-            <Texto variante="legenda" fraco style={{ paddingHorizontal: espaco.l, marginTop: espaco.s }}>
+            <Texto variante="legenda" fraco style={{ paddingHorizontal: espaco.l, paddingBottom: espaco.m }}>
               {plural(concluidas, 'pontual concluída', 'pontuais concluídas')} (no histórico)
             </Texto>
           ) : null}
@@ -219,6 +239,16 @@ export default function EditarBlocoTela() {
 }
 
 const estilos = StyleSheet.create({
+  aparencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.m,
+    padding: espaco.l,
+    borderRadius: raio.l,
+    borderCurve: 'continuous',
+  },
+  cartao: { marginHorizontal: espaco.l, marginTop: espaco.xl, borderRadius: raio.l, borderCurve: 'continuous' },
+  cartaoDentro: { borderRadius: raio.l, borderCurve: 'continuous', overflow: 'hidden', paddingTop: espaco.xs },
   linha: {
     flex: 1,
     flexDirection: 'row',
@@ -241,7 +271,6 @@ const estilos = StyleSheet.create({
     gap: espaco.m,
     marginLeft: espaco.l,
     paddingRight: espaco.l,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     height: ALTURA_LINHA,
   },
   campo: { flex: 1, fontSize: fonte.corpo, height: '100%' },
