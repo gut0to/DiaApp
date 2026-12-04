@@ -36,6 +36,12 @@ interface CardsState {
   soltarFrente(subtarefaId: string): void;
 }
 
+/** Passos de um dia que já virou não podem ser desfeitos (o estado do dia foi recriado). */
+function diaVirou(pilhas: Pilhas): boolean {
+  const hoje = useApp.getState().estado.dia;
+  return [...pilhas.desfazer, ...pilhas.refazer].some((p) => p.evento !== null && p.evento.dia !== hoje);
+}
+
 export const useCards = create<CardsState>()((set, get) => ({
   pilhas: PILHAS_VAZIAS,
   pulados: [],
@@ -68,6 +74,10 @@ export const useCards = create<CardsState>()((set, get) => ({
 
   async desfazer() {
     if (get().ocupado) return;
+    if (diaVirou(get().pilhas)) {
+      set({ pilhas: PILHAS_VAZIAS });
+      return;
+    }
     const r = tirarDesfazer(get().pilhas);
     if (!r) return;
     set({ ocupado: true });
@@ -82,6 +92,10 @@ export const useCards = create<CardsState>()((set, get) => ({
 
   async refazer() {
     if (get().ocupado) return;
+    if (diaVirou(get().pilhas)) {
+      set({ pilhas: PILHAS_VAZIAS });
+      return;
+    }
     const r = tirarRefazer(get().pilhas);
     if (!r) return;
     set({ ocupado: true });
