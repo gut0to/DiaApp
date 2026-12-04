@@ -223,7 +223,10 @@ export const useApp = create<AppState>()((set, get) => {
       const anterior = get().subtarefas.find((x) => x.id === s.id);
       const mudouDeBloco = anterior !== undefined && anterior.blocoId !== s.blocoId;
       const ordem = mudouDeBloco ? ordemNoFim(get().subtarefas.filter((x) => x.blocoId === s.blocoId)) : s.ordem;
-      const limpa = { ...s, ordem, texto: textoLimpo(s.texto) || s.texto };
+      const destino = get().blocos.find((b) => b.id === s.blocoId);
+      // Palavra não tem rotina nem data marcada: ao ir para um bloco de aprendizado, zera.
+      const extras = destino?.tipo === 'aprendizado' ? { rotina: false, dataMarcada: null } : {};
+      const limpa = { ...s, ...extras, ordem, texto: textoLimpo(s.texto) || s.texto };
       const db = await obterDb();
       await subtarefasRepo.salvar(db, limpa);
       trocarSubtarefa(limpa);
