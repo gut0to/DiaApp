@@ -205,6 +205,17 @@ describe('edições no meio do dia (reconciliar)', () => {
     expect(reconciliarDia(estado, [b], [s], config()).itens.x.status).toBe('naoHoje');
   });
 
+  it('mover subtarefa para outro bloco (edição pelo card): continua pendente e entra na ordem do bloco novo', () => {
+    const b1 = bloco({ id: 'b1', ordem: 1 });
+    const b2 = bloco({ id: 'b2', ordem: 2 });
+    const subs = [sub('b1', { id: 'x' }), sub('b2', { id: 'y', ordem: 1 })];
+    const estado = virarDia(null, [b1, b2], subs, config(), QUA);
+    const movida = [{ ...subs[0], blocoId: 'b2', ordem: 2 }, subs[1]];
+    const r = reconciliarDia(estado, [b1, b2], movida, config());
+    expect(r.itens.x).toMatchObject({ status: 'pendente', origem: 'pontual' });
+    expect(montarFila(r, [b1, b2], movida, QUA).map((c) => c.subtarefa.id)).toEqual(['y', 'x']);
+  });
+
   it('importar palavras no meio do dia completa as palavras do dia', () => {
     const w = bloco({ id: 'w', tipo: 'aprendizado' });
     const estado = virarDia(null, [w], [], config(), QUA);
