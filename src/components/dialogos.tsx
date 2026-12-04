@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ActionSheetIOS, Alert, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActionSheetIOS, Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
@@ -124,13 +124,23 @@ function FolhaDeOpcoes({ d }: { d: Extract<Dialogo, { tipo: 'opcoes' }> }) {
 function PromptDeTexto({ d }: { d: Extract<Dialogo, { tipo: 'texto' }> }) {
   const c = useCores();
   const [texto, setTexto] = useState(d.valor);
+  // O prompt fica centralizado no espaço que sobra acima do teclado.
+  const [alturaTeclado, setAlturaTeclado] = useState(0);
+  useEffect(() => {
+    const abriu = Keyboard.addListener('keyboardDidShow', (e) => setAlturaTeclado(e.endCoordinates.height));
+    const fechou = Keyboard.addListener('keyboardDidHide', () => setAlturaTeclado(0));
+    return () => {
+      abriu.remove();
+      fechou.remove();
+    };
+  }, []);
   const terminar = (t: string | null) => {
     fechar();
     d.resolver(t);
   };
   return (
     <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => terminar(null)}>
-      <View style={[estilos.veu, { justifyContent: 'center' }]}>
+      <View style={[estilos.veu, { justifyContent: 'center', paddingBottom: alturaTeclado }]}>
         <View style={[estilos.caixa, { backgroundColor: c.superficie }]}>
           <Texto variante="subtitulo">{d.titulo}</Texto>
           {d.mensagem ? (
