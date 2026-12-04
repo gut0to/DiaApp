@@ -12,7 +12,7 @@ import { diaLongo, hora } from '@/util/formato';
 
 const ACAO: Record<AcaoHistorico, { rotulo: string; icone: NomeIcone; cor: (c: Cores) => string }> = {
   feito: { rotulo: 'feito', icone: 'checkmark', cor: (c) => c.acoes.direita },
-  hoje: { rotulo: 'pra Hoje', icone: 'arrow.up', cor: (c) => c.acoes.cima },
+  hoje: { rotulo: 'pro Dinâmico', icone: 'arrow.up', cor: (c) => c.acoes.cima },
   adiado: { rotulo: 'adiado', icone: 'clock', cor: (c) => c.acoes.esquerda },
   naoHoje: { rotulo: 'não hoje', icone: 'arrow.down', cor: (c) => c.acoes.baixo },
   visto: { rotulo: 'vi hoje', icone: 'book', cor: (c) => c.acoes.direita },

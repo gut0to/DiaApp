@@ -266,7 +266,7 @@ function Fim({
       ) : null}
       <View style={{ gap: espaco.s, marginTop: espaco.xl, alignSelf: 'stretch' }}>
         {pulados > 0 ? <Botao titulo="Ver os pulados" icone="arrow.counterclockwise" onPress={onRecomecar} /> : null}
-        <Botao titulo="Ver lista Hoje" icone="sun.max" variante={pulados > 0 ? 'secundario' : 'primario'} onPress={onHoje} />
+        <Botao titulo="Ver Dinâmico" icone="sun.max" variante={pulados > 0 ? 'secundario' : 'primario'} onPress={onHoje} />
         <Botao titulo="Sair" variante="fantasma" onPress={onSair} />
       </View>
     </Animated.View>

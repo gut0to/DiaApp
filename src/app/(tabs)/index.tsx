@@ -61,9 +61,9 @@ export default function BlocosTela() {
     <CardGrade
       icone={fila.length > 0 ? 'play.circle.fill' : 'sun.max'}
       corIcone={c.acoes.cima}
-      titulo="Hoje"
+      titulo="Dinâmico"
       sub={subHoje}
-      rotuloAcessivel={fila.length > 0 ? `Hoje: ${subHoje}` : 'Hoje: abrir a lista Hoje'}
+      rotuloAcessivel={fila.length > 0 ? `Dinâmico: ${subHoje}` : 'Dinâmico: abrir a lista Dinâmico'}
       onPress={() => (fila.length > 0 ? router.push('/cards') : router.navigate('/hoje'))}
     />
   );

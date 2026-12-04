@@ -95,7 +95,7 @@ export default function OnboardingTela() {
             <Texto variante="titulo">Avisos na hora certa</Texto>
             <Texto suave style={{ marginTop: espaco.s, lineHeight: 23 }}>
               O app usa notificações só para três coisas: bom dia no seu horário, quando um item adiado volta e, no fim
-              da tarde, se ainda sobrou algo em Hoje. Sem permissão, tudo funciona igual, só sem avisos.
+              da tarde, se ainda sobrou algo no Dinâmico. Sem permissão, tudo funciona igual, só sem avisos.
             </Texto>
             <View style={[estilos.exemplo, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
               <View style={{ flex: 1 }}>

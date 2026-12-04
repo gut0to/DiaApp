@@ -109,7 +109,7 @@ export async function reavaliarFimDaTarde(estado: EstadoDoDia, config: Config, a
   if (n === 0 || !(await temPermissao())) return;
   const quando = horarioDeHoje(agora, config.horarioFimDaTarde);
   if (quando.getTime() <= agora.getTime()) return;
-  const corpo = n === 1 ? 'Ainda tem 1 coisa em Hoje.' : `Ainda tem ${n} coisas em Hoje.`;
+  const corpo = n === 1 ? 'Ainda tem 1 coisa no Dinâmico.' : `Ainda tem ${n} coisas no Dinâmico.`;
   await agendarEm(ID_FIM_DA_TARDE, 'Fim da tarde', corpo, quando, '/hoje');
 }
 

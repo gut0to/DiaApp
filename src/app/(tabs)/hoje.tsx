@@ -70,7 +70,7 @@ export default function HojeTela() {
       style={{ flex: 1, backgroundColor: c.fundo }}
       contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 100 }}>
       <Cabecalho
-        titulo="Hoje"
+        titulo="Dinâmico"
         sub={pendentes > 0 ? `${plural(pendentes, 'coisa tem', 'coisas têm')} que sair hoje` : 'tem que sair hoje'}
       />
 

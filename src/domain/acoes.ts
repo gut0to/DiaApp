@@ -41,7 +41,7 @@ export function rotuloDoGesto(gesto: Gesto, tipo: Bloco['tipo']): string {
   if (tipo === 'aprendizado') {
     return { cima: 'Já aprendi', esquerda: 'Adiar 2 h', direita: 'Vi hoje', baixo: 'Pular hoje' }[gesto];
   }
-  return { cima: 'Hoje', esquerda: 'Adiar 2 h', direita: 'Feito', baixo: 'Não hoje' }[gesto];
+  return { cima: 'Dinâmico', esquerda: 'Adiar 2 h', direita: 'Feito', baixo: 'Não hoje' }[gesto];
 }
 
 export function itemAtual(estado: EstadoDoDia, subtarefa: Subtarefa, bloco: Bloco): ItemDoDia {
