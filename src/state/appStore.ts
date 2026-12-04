@@ -101,6 +101,20 @@ export const useApp = create<AppState>()((set, get) => {
     set({ subtarefas: get().subtarefas.map((x) => (x.id === s.id ? s : x)) });
   }
 
+  let viradaEmAndamento: Promise<void> | null = null;
+
+  async function virarSePreciso(): Promise<void> {
+    const { estado, blocos, subtarefas, config } = get();
+    const now = agora();
+    const hoje = diaLogico(now);
+    if (estado.dia === hoje) return;
+    const novo = virarDia(estado.dia ? estado : null, blocos, subtarefas, config, now);
+    const db = await obterDb();
+    await db.withTransactionAsync(() => estadoRepo.substituir(db, novo));
+    set({ estado: novo, eventosDoDia: [] });
+    if (get().carregado) await sincronizarNotificacoes(novo, subtarefas, config, now);
+  }
+
   return {
     carregado: false,
     erro: null,
@@ -130,19 +144,16 @@ export const useApp = create<AppState>()((set, get) => {
       }
     },
 
-    async verificarVirada() {
-      const { estado, blocos, subtarefas, config } = get();
-      const now = agora();
-      const hoje = diaLogico(now);
-      if (estado.dia === hoje) return;
-      const novo = virarDia(estado.dia ? estado : null, blocos, subtarefas, config, now);
-      const db = await obterDb();
-      await db.withTransactionAsync(() => estadoRepo.substituir(db, novo));
-      set({ estado: novo, eventosDoDia: [] });
-      if (get().carregado) await sincronizarNotificacoes(novo, subtarefas, config, now);
+    verificarVirada() {
+      // Trava: chamadas simultâneas (intervalo + voltar ao app) compartilham a mesma virada.
+      viradaEmAndamento ??= virarSePreciso().finally(() => {
+        viradaEmAndamento = null;
+      });
+      return viradaEmAndamento;
     },
 
     async criarBloco(nome, tipo) {
+
       const bloco: Bloco = {
         id: randomUUID(),
         nome: textoLimpo(nome) || 'Sem nome',

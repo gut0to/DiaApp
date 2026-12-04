@@ -31,12 +31,22 @@ export default function RootLayout() {
     if (carregado) void SplashScreen.hideAsync();
   }, [carregado]);
 
-  // Virada do dia sempre que o app volta ao primeiro plano.
+  // Virada do dia sempre que o app volta ao primeiro plano, e a cada minuto com ele aberto
+  // (quem está usando o app às 3h também precisa virar o dia).
   useEffect(() => {
+    const checar = () => {
+      if (useApp.getState().carregado) void useApp.getState().verificarVirada();
+    };
     const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active' && useApp.getState().carregado) void useApp.getState().verificarVirada();
+      if (estado === 'active') checar();
     });
-    return () => sub.remove();
+    const t = setInterval(() => {
+      if (AppState.currentState === 'active') checar();
+    }, 60_000);
+    return () => {
+      sub.remove();
+      clearInterval(t);
+    };
   }, []);
 
   // Tocar na notificação abre a tela certa.
