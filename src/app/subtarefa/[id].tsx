@@ -5,7 +5,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SeletorData } from '@/components/Seletores';
-import { useTecladoAndroid } from '@/components/teclado';
+import { useTeclado } from '@/components/teclado';
 import { Botao, Texto, Vazio } from '@/components/ui';
 import type { Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
@@ -23,7 +23,7 @@ export default function EditarSubtarefaTela() {
   const [form, setForm] = useState<Subtarefa | undefined>(original);
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const offsetY = useRef(0);
-  const { espacador, garantirVisivel } = useTecladoAndroid({
+  const { espacador, garantirVisivel } = useTeclado({
     rolarPara: (y) => rolagem.current?.scrollTo({ y, animated: true }),
     offset: () => offsetY.current,
   });

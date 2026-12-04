@@ -9,7 +9,7 @@ import { escolherOpcao, pedirTexto, type Opcao } from '@/components/dialogos';
 import { DiasSemana } from '@/components/Seletores';
 import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
 import { ListaArrastavel } from '@/components/ListaArrastavel';
-import { useTecladoAndroid } from '@/components/teclado';
+import { useTeclado } from '@/components/teclado';
 import { Botao, BotaoIcone, Icone, Texto, Vazio } from '@/components/ui';
 import type { Bloco, Subtarefa } from '@/domain/types';
 import { importarPresetNoBloco } from '@/presets/importar';
@@ -32,7 +32,7 @@ export default function EditarBlocoTela() {
   const hoje = useApp((s) => s.estado.dia);
   const [texto, setTexto] = useState('');
   const { rolagem, propsScroll } = useAutoRolagem();
-  const { espacador, garantirVisivel } = useTecladoAndroid({
+  const { espacador, garantirVisivel } = useTeclado({
     rolarPara: (y) => rolagem.ref.current?.scrollTo({ y, animated: true }),
     offset: () => rolagem.offset.get(),
   });
