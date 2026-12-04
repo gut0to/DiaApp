@@ -13,11 +13,11 @@ import { useApp } from '@/state/appStore';
 import { agora } from '@/state/relogio';
 import { espaco, raio, useCores } from '@/theme';
 
-const GESTOS: { gesto: Gesto; icone: NomeIcone; explicacao: string }[] = [
-  { gesto: 'cima', icone: 'arrow.up', explicacao: 'tem que sair hoje' },
-  { gesto: 'direita', icone: 'arrow.right', explicacao: 'resolvido' },
-  { gesto: 'esquerda', icone: 'arrow.left', explicacao: 'volta em 2 horas' },
-  { gesto: 'baixo', icone: 'arrow.down', explicacao: 'volta amanhã' },
+const GESTOS: { gesto: Gesto; icone: NomeIcone; rotulo: string; explicacao: string }[] = [
+  { gesto: 'cima', icone: 'arrow.up', rotulo: rotuloDoGesto('cima', 'tarefa'), explicacao: 'tem que sair hoje' },
+  { gesto: 'direita', icone: 'arrow.right', rotulo: rotuloDoGesto('direita', 'tarefa'), explicacao: 'resolvido' },
+  { gesto: 'esquerda', icone: 'arrow.left', rotulo: rotuloDoGesto('esquerda', 'tarefa'), explicacao: 'volta em 2 horas' },
+  { gesto: 'baixo', icone: 'arrow.down', rotulo: 'Editar', explicacao: 'nome ou bloco' },
 ];
 
 export default function OnboardingTela() {
@@ -55,11 +55,11 @@ export default function OnboardingTela() {
               Uma coisa de cada vez. Suas tarefas do dia aparecem em cards, e você decide cada uma com um gesto.
             </Texto>
             <View style={estilos.gestos}>
-              {GESTOS.map(({ gesto, icone, explicacao }) => (
+              {GESTOS.map(({ gesto, icone, rotulo, explicacao }) => (
                 <View key={gesto} style={[estilos.gesto, { backgroundColor: c.superficie, borderColor: c.borda }]}>
-                  <Icone nome={icone} tamanho={22} cor={c.acoes[gesto]} />
-                  <Texto peso="700" style={{ color: c.acoes[gesto], marginTop: espaco.s }}>
-                    {rotuloDoGesto(gesto, 'tarefa')}
+                  <Icone nome={icone} tamanho={22} cor={gesto === 'baixo' ? c.texto : c.acoes[gesto]} />
+                  <Texto peso="700" style={{ color: gesto === 'baixo' ? c.texto : c.acoes[gesto], marginTop: espaco.s }}>
+                    {rotulo}
                   </Texto>
                   <Texto variante="legenda" suave>
                     {explicacao}
@@ -67,6 +67,9 @@ export default function OnboardingTela() {
                 </View>
               ))}
             </View>
+            <Texto variante="pequeno" suave style={{ marginTop: espaco.l, lineHeight: 21 }}>
+              “Não hoje” (volta amanhã) fica num botão embaixo do card.
+            </Texto>
           </View>
         ) : passo === 1 ? (
           <View style={{ flex: 1 }}>
