@@ -1,4 +1,4 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import {
   Pressable,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { espaco, fonte, raio, sombraCard, useCores } from '@/theme';
+import { simboloAndroid } from '@/theme/simbolos';
 
 type VarianteTexto = 'titulo' | 'subtitulo' | 'corpo' | 'pequeno' | 'legenda';
 
@@ -34,11 +35,18 @@ export function Texto({
   return <Text {...rest} style={[base, style]} />;
 }
 
-export type NomeIcone = SymbolViewProps['name'];
+/** Nome do ícone no iOS (SF Symbols); no Android vira o equivalente do Material Symbols. */
+export type NomeIcone = SFSymbol;
 
 export function Icone({ nome, tamanho = 20, cor }: { nome: NomeIcone; tamanho?: number; cor?: string }) {
   const c = useCores();
-  return <SymbolView name={nome} size={tamanho} tintColor={cor ?? c.texto} weight="medium" />;
+  return (
+    <SymbolView
+      name={{ ios: nome, android: simboloAndroid(nome) }}
+      size={tamanho} tintColor={cor ?? c.texto}
+      weight="medium"
+    />
+  );
 }
 
 type VarianteBotao = 'primario' | 'secundario' | 'fantasma' | 'perigo';
