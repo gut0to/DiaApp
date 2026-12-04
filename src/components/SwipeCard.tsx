@@ -72,6 +72,13 @@ export function SwipeCard({
       gesto === 'direita' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning,
     );
     onDecidir(gesto);
+    // Rede de segurança: se a decisão não trocar o card (falhou ou o mesmo card continua
+    // na frente), ele volta ao centro em vez de ficar preso fora da tela.
+    setTimeout(() => {
+      tx.set(withSpring(0));
+      ty.set(withSpring(0));
+      passou.set(null);
+    }, 700);
   }
 
   function editar() {
