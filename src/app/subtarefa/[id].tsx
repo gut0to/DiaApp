@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView as ScrollHorizontal, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,17 +8,19 @@ import { SeletorData } from '@/components/Seletores';
 import { Botao, Texto, Vazio } from '@/components/ui';
 import type { Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
+import { useCards } from '@/state/cardsStore';
 import { espaco, fonte, raio, useCores } from '@/theme';
 
 export default function EditarSubtarefaTela() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const original = useApp((s) => s.subtarefas.find((x) => x.id === id));
-  const bloco = useApp((s) => s.blocos.find((b) => b.id === original?.blocoId));
+  const blocos = useApp((s) => s.blocos);
   const hoje = useApp((s) => s.estado.dia);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const c = useCores();
   const [form, setForm] = useState<Subtarefa | undefined>(original);
+  const bloco = blocos.find((b) => b.id === form?.blocoId);
 
   if (!original || !bloco || !form) {
     return (
@@ -40,6 +42,7 @@ export default function EditarSubtarefaTela() {
       exemplo: form.exemplo?.trim() ? form.exemplo.trim() : null,
       dataMarcada: form.rotina ? null : form.dataMarcada,
     });
+    if (original && form.blocoId !== original.blocoId) useCards.getState().soltarFrente(form.id);
     router.back();
   }
 
@@ -136,6 +139,45 @@ export default function EditarSubtarefaTela() {
           </>
         )}
 
+        {blocos.length > 1 ? (
+          <View style={{ marginHorizontal: -espaco.l, gap: espaco.s }}>
+            <Texto variante="legenda" suave peso="600" style={{ paddingHorizontal: espaco.l }}>
+              BLOCO
+            </Texto>
+            <ScrollHorizontal
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: espaco.s, paddingHorizontal: espaco.l }}>
+              {[...blocos]
+                .sort((a, b) => a.ordem - b.ordem)
+                .map((b) => {
+                  const ativo = b.id === form.blocoId;
+                  return (
+                    <Pressable
+                      key={b.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: ativo }}
+                      accessibilityLabel={`Mover para ${b.nome}`}
+                      onPress={() => mudar({ blocoId: b.id })}
+                      style={[
+                        estilos.chip,
+                        { backgroundColor: ativo ? c.destaque : c.superficieAlta, borderColor: c.borda },
+                      ]}>
+                      <Texto variante="pequeno" peso="600" style={{ color: ativo ? c.sobreDestaque : c.texto }}>
+                        {b.nome}
+                      </Texto>
+                    </Pressable>
+                  );
+                })}
+            </ScrollHorizontal>
+            {form.blocoId !== original.blocoId ? (
+              <Texto variante="legenda" suave style={{ paddingHorizontal: espaco.l }}>
+                Vai para o fim de “{bloco.nome}”.
+              </Texto>
+            ) : null}
+          </View>
+        ) : null}
+
         <Botao titulo={aprendizado ? 'Apagar palavra' : 'Apagar subtarefa'} variante="perigo" onPress={apagar} style={{ marginTop: espaco.l }} />
       </ScrollView>
     </>
@@ -187,6 +229,13 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espaco.m,
     paddingVertical: espaco.m,
     minHeight: 48,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: raio.m,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   switch: {
     flexDirection: 'row',
