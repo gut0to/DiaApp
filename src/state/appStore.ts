@@ -404,7 +404,8 @@ export const useApp = create<AppState>()((set, get) => {
     async restaurar(backup) {
       const db = await obterDb();
       await restaurarBackup(db, backup);
-      set({ carregado: false, estado: ESTADO_VAZIO });
+      // Não volta para carregado:false: isso desmontaria a navegação no meio da tela de config.
+      set({ estado: ESTADO_VAZIO });
       await get().iniciar();
     },
   };
