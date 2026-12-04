@@ -1,24 +1,26 @@
 import { useRouter } from 'expo-router';
-import { ActionSheetIOS, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
-import { ListaArrastavel } from '@/components/ListaArrastavel';
-import { Botao, BotaoIcone, Cabecalho, Icone, Texto, Vazio } from '@/components/ui';
-import type { Bloco, TipoBloco } from '@/domain/types';
+import { CardBloco, CardGrade } from '@/components/CardBloco';
+import { GradeArrastavel } from '@/components/GradeArrastavel';
+import { BotaoIcone, Texto } from '@/components/ui';
+import type { TipoBloco } from '@/domain/types';
 import { useApp } from '@/state/appStore';
 import { useAgora } from '@/state/relogio';
 import { useFila, useProximosAdiados } from '@/state/selecoes';
-import { espaco, raio, useCores } from '@/theme';
-import { diaLongo, hora, plural, rotuloDias } from '@/util/formato';
+import { espaco, sombraCard, useCores } from '@/theme';
+import { diaLongo, hora, plural } from '@/util/formato';
 
-const ALTURA_LINHA = 68;
+const MARGEM = 20;
+const ESPACO_GRADE = 16;
 
 export default function BlocosTela() {
   const c = useCores();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const agora = useAgora();
   const blocos = useApp((s) => s.blocos);
   const subtarefas = useApp((s) => s.subtarefas);
@@ -26,6 +28,8 @@ export default function BlocosTela() {
   const jaComecou = useApp((s) => s.eventosDoDia.length > 0);
   const fila = useFila(agora);
   const proximos = useProximosAdiados(agora);
+
+  const lado = (width - MARGEM * 2 - ESPACO_GRADE) / 2;
 
   const contagem = (blocoId: string) =>
     subtarefas.filter((s) => s.blocoId === blocoId && s.concluidaEm === null).length;
@@ -54,110 +58,84 @@ export default function BlocosTela() {
     );
   }
 
-  function confirmarApagar(bloco: Bloco) {
-    const n = subtarefas.filter((s) => s.blocoId === bloco.id).length;
-    Alert.alert(
-      `Apagar “${bloco.nome}”?`,
-      n > 0 ? `${plural(n, 'subtarefa vai', 'subtarefas vão')} junto. O histórico continua.` : undefined,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Apagar', style: 'destructive', onPress: () => void useApp.getState().apagarBloco(bloco.id) },
-      ],
-    );
-  }
+  const subHoje =
+    fila.length > 0
+      ? `${jaComecou ? 'Continuar' : 'Começar'} · ${plural(fila.length, 'card', 'cards')}`
+      : proximos.length > 0
+        ? `${plural(proximos.length, 'volta', 'voltam')} às ${hora(proximos[0])}`
+        : 'tudo decidido';
 
-  const tituloInicio =
-    fila.length === 0 ? 'Nada na fila agora' : `${jaComecou ? 'Continuar' : 'Começar'} · ${plural(fila.length, 'card', 'cards')}`;
+  const cardHoje = (
+    <CardGrade
+      icone={fila.length > 0 ? 'play.circle.fill' : 'sun.max'}
+      corIcone={c.acoes.cima}
+      titulo="Hoje"
+      sub={subHoje}
+      rotuloAcessivel={fila.length > 0 ? `Hoje: ${subHoje}` : 'Hoje: abrir a lista Hoje'}
+      onPress={() => (fila.length > 0 ? router.push('/cards') : router.navigate('/hoje'))}
+    />
+  );
+
+  const cardNovo = (
+    <CardGrade icone="plus" corIcone={c.textoSuave} titulo="Novo bloco" tracejado onPress={novoBloco} />
+  );
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.fundo }}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 100 }}>
-      <Cabecalho
-        titulo="Blocos"
-        sub={estado.dia ? diaLongo(estado.dia) : undefined}
-        direita={
-          <BotaoIcone icone="gearshape" rotulo="Configurações" onPress={() => router.push('/config')} />
-        }
-      />
-
-      <View style={{ paddingHorizontal: espaco.l }}>
-        <Botao
-          titulo={tituloInicio}
-          icone={fila.length > 0 ? 'play.fill' : undefined}
-          variante="primario"
-          disabled={fila.length === 0}
-          onPress={() => router.push('/cards')}
-          style={{ paddingVertical: 18 }}
+    <View style={{ flex: 1, backgroundColor: c.fundo }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + 64,
+          paddingBottom: insets.bottom + 110,
+          paddingHorizontal: MARGEM,
+        }}>
+        <GradeArrastavel
+          itens={blocos}
+          alturaCelula={lado}
+          espaco={ESPACO_GRADE}
+          fixosNoInicio={[cardHoje]}
+          fim={cardNovo}
+          onMover={(id, destino) => void useApp.getState().moverBloco(id, destino)}
+          renderItem={(bloco) => (
+            <CardBloco
+              bloco={bloco}
+              contagem={contagem(bloco.id)}
+              onPress={() => router.push({ pathname: '/bloco/[id]', params: { id: bloco.id } })}
+            />
+          )}
         />
-        {fila.length === 0 && proximos.length > 0 ? (
-          <Texto variante="pequeno" suave style={{ textAlign: 'center', marginTop: espaco.s }}>
-            {plural(proximos.length, 'item volta', 'itens voltam')} às {hora(proximos[0])}
+        {blocos.length === 0 ? (
+          <Texto suave style={{ textAlign: 'center', marginTop: espaco.xl, lineHeight: 23 }}>
+            Crie seu primeiro bloco: a Rotina, um projeto, uma pessoa.{'\n'}Segure um card para mudar a ordem.
           </Texto>
         ) : null}
-      </View>
+      </ScrollView>
 
-      {blocos.length === 0 ? (
-        <Vazio titulo="Crie seu primeiro bloco" texto="Ex.: Rotina, um projeto, uma pessoa. Depois é só adicionar as subtarefas na ordem em que quer fazer." />
-      ) : (
-        <View style={{ marginTop: espaco.xl }}>
-          <ListaArrastavel
-            itens={blocos}
-            alturaItem={ALTURA_LINHA}
-            onMover={(id, destino) => void useApp.getState().moverBloco(id, destino)}
-            renderItem={(bloco, alca) => (
-              <LinhaDeslizavel onApagar={() => confirmarApagar(bloco)}>
-                <View style={[estilos.linha, { borderBottomColor: c.borda }]}>
-                  <Pressable
-                    style={({ pressed }) => [estilos.conteudo, { opacity: pressed ? 0.6 : 1 }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Abrir ${bloco.nome}`}
-                    onPress={() => router.push({ pathname: '/bloco/[id]', params: { id: bloco.id } })}>
-                    {bloco.tipo === 'aprendizado' ? (
-                      <View style={[estilos.marcador, { backgroundColor: c.superficieAlta }]}>
-                        <Icone nome="book.closed" tamanho={14} cor={c.textoSuave} />
-                      </View>
-                    ) : null}
-                    <View style={{ flex: 1 }}>
-                      <Texto variante="corpo" peso="600" numberOfLines={1}>
-                        {bloco.nome}
-                      </Texto>
-                      <Texto variante="legenda" suave numberOfLines={1}>
-                        {plural(contagem(bloco.id), bloco.tipo === 'aprendizado' ? 'palavra' : 'subtarefa', bloco.tipo === 'aprendizado' ? 'palavras' : 'subtarefas')}
-                        {' · '}
-                        {rotuloDias(bloco.diasSemana)}
-                      </Texto>
-                    </View>
-                  </Pressable>
-                  {alca}
-                </View>
-              </LinhaDeslizavel>
-            )}
-          />
+      <View style={[estilos.topo, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <Texto variante="pequeno" suave peso="600" style={{ flex: 1 }} numberOfLines={1}>
+          {estado.dia ? diaLongo(estado.dia) : ''}
+        </Texto>
+        <View style={[estilos.pilula, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
+          <BotaoIcone icone="gearshape" rotulo="Configurações" tamanho={22} onPress={() => router.push('/config')} />
         </View>
-      )}
-
-      <View style={{ paddingHorizontal: espaco.l, marginTop: espaco.l }}>
-        <Botao titulo="Novo bloco" icone="plus" variante="fantasma" onPress={novoBloco} style={{ alignSelf: 'flex-start' }} />
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  linha: {
-    flex: 1,
+  topo: {
+    position: 'absolute',
+    left: MARGEM + 4,
+    right: MARGEM,
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginLeft: espaco.l,
+    gap: espaco.m,
   },
-  conteudo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espaco.m, height: '100%' },
-  marcador: {
-    width: 28,
-    height: 28,
-    borderRadius: raio.s,
-    alignItems: 'center',
-    justifyContent: 'center',
+  pilula: {
+    flexDirection: 'row',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 14,
   },
 });
