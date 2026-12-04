@@ -54,7 +54,7 @@ export default function RootLayout() {
     if (!carregado || !onboardingConcluido || !resposta) return;
     const destino = destinoDaNotificacao(resposta);
     Notifications.clearLastNotificationResponse();
-    if (destino === '/cards') router.push('/cards');
+    if (destino === '/cards') router.navigate('/cards');
     else if (destino === '/hoje') router.navigate('/hoje');
   }, [resposta, carregado, onboardingConcluido, router]);
 
