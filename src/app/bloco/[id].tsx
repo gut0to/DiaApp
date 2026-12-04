@@ -1,10 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { ActionSheetIOS, Alert, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAutoRolagem } from '@/components/autoRolagem';
+import { escolherOpcao, pedirTexto, type Opcao } from '@/components/dialogos';
 import { DiasSemana } from '@/components/Seletores';
 import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
 import { ListaArrastavel } from '@/components/ListaArrastavel';
@@ -53,53 +54,42 @@ export default function EditarBlocoTela() {
     campo.current?.focus();
   }
 
-  function mais(b: Bloco) {
-    const opcoes = [
-      'Renomear',
-      b.tipo === 'tarefa' ? 'Transformar em bloco de palavras' : 'Transformar em bloco de tarefas',
-      ...(b.tipo === 'aprendizado' ? ['Importar preset de palavras'] : []),
-      'Apagar bloco',
-      'Cancelar',
+  async function mais(b: Bloco) {
+    const opcoes: Opcao[] = [
+      { rotulo: 'Renomear' },
+      { rotulo: b.tipo === 'tarefa' ? 'Transformar em bloco de palavras' : 'Transformar em bloco de tarefas' },
+      ...(b.tipo === 'aprendizado' ? [{ rotulo: 'Importar preset de palavras' }] : []),
+      { rotulo: 'Apagar bloco', destrutiva: true },
     ];
-    const iApagar = opcoes.length - 2;
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: opcoes, cancelButtonIndex: opcoes.length - 1, destructiveButtonIndex: iApagar },
-      (i) => {
-        if (i === 0) {
-          Alert.prompt(
-            'Renomear bloco',
-            undefined,
-            (nome) => {
-              if (nome?.trim()) void useApp.getState().salvarBloco({ ...b, nome });
+    const iApagar = opcoes.length - 1;
+    const i = await escolherOpcao(opcoes);
+    if (i === null) return;
+    if (i === 0) {
+      const nome = await pedirTexto('Renomear bloco', undefined, b.nome);
+      if (nome) void useApp.getState().salvarBloco({ ...b, nome });
+    } else if (i === 1) {
+      void useApp.getState().salvarBloco({ ...b, tipo: b.tipo === 'tarefa' ? 'aprendizado' : 'tarefa' });
+    } else if (i === iApagar) {
+      Alert.alert(
+        `Apagar “${b.nome}”?`,
+        subtarefas.length > 0
+          ? `${plural(subtarefas.length, 'subtarefa vai', 'subtarefas vão')} junto. O histórico continua.`
+          : undefined,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Apagar',
+            style: 'destructive',
+            onPress: async () => {
+              await useApp.getState().apagarBloco(b.id);
+              router.back();
             },
-            'plain-text',
-            b.nome,
-          );
-        } else if (i === 1) {
-          void useApp.getState().salvarBloco({ ...b, tipo: b.tipo === 'tarefa' ? 'aprendizado' : 'tarefa' });
-        } else if (i === iApagar) {
-          Alert.alert(
-            `Apagar “${b.nome}”?`,
-            subtarefas.length > 0
-              ? `${plural(subtarefas.length, 'subtarefa vai', 'subtarefas vão')} junto. O histórico continua.`
-              : undefined,
-            [
-              { text: 'Cancelar', style: 'cancel' },
-              {
-                text: 'Apagar',
-                style: 'destructive',
-                onPress: async () => {
-                  await useApp.getState().apagarBloco(b.id);
-                  router.back();
-                },
-              },
-            ],
-          );
-        } else if (b.tipo === 'aprendizado' && i === 2) {
-          void importarPresetNoBloco(b.id);
-        }
-      },
-    );
+          },
+        ],
+      );
+    } else if (b.tipo === 'aprendizado' && i === 2) {
+      void importarPresetNoBloco(b.id);
+    }
   }
 
   function apagar(s: Subtarefa) {
@@ -111,7 +101,7 @@ export default function EditarBlocoTela() {
       <Stack.Screen
         options={{
           title: bloco.nome,
-          headerRight: () => <BotaoIcone icone="ellipsis.circle" rotulo="Mais opções" onPress={() => mais(bloco)} />,
+          headerRight: () => <BotaoIcone icone="ellipsis.circle" rotulo="Mais opções" onPress={() => void mais(bloco)} />,
         }}
       />
       <Animated.ScrollView

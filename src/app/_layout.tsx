@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { AppState, StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { HostDeDialogos } from '@/components/dialogos';
 import { Texto } from '@/components/ui';
 import { configurarNotificacoes, destinoDaNotificacao } from '@/notifications';
 import { useApp } from '@/state/appStore';
@@ -106,6 +107,7 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
           </Stack.Protected>
         </Stack>
+        <HostDeDialogos />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

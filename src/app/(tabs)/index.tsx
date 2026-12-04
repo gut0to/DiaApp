@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { ActionSheetIOS, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAutoRolagem } from '@/components/autoRolagem';
 import { CardBloco, CardGrade } from '@/components/CardBloco';
+import { escolherOpcao, pedirTexto } from '@/components/dialogos';
 import { GradeArrastavel } from '@/components/GradeArrastavel';
 import { BotaoIcone, Texto } from '@/components/ui';
 import type { TipoBloco } from '@/domain/types';
@@ -36,28 +37,17 @@ export default function BlocosTela() {
   const contagem = (blocoId: string) =>
     subtarefas.filter((s) => s.blocoId === blocoId && s.concluidaEm === null).length;
 
-  function novoBloco() {
-    const criar = (tipo: TipoBloco) => {
-      Alert.prompt(
-        tipo === 'tarefa' ? 'Novo bloco' : 'Novo bloco de palavras',
-        tipo === 'tarefa' ? 'Ex.: Rotina, um projeto, uma pessoa.' : 'Ex.: Palavras em português.',
-        async (nome) => {
-          if (!nome?.trim()) return;
-          const bloco = await useApp.getState().criarBloco(nome, tipo);
-          router.push({ pathname: '/bloco/[id]', params: { id: bloco.id } });
-        },
-        'plain-text',
-        '',
-        'default',
-      );
-    };
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: ['Bloco de tarefas', 'Bloco de palavras (aprendizado)', 'Cancelar'], cancelButtonIndex: 2 },
-      (i) => {
-        if (i === 0) criar('tarefa');
-        else if (i === 1) criar('aprendizado');
-      },
+  async function novoBloco() {
+    const i = await escolherOpcao([{ rotulo: 'Bloco de tarefas' }, { rotulo: 'Bloco de palavras (aprendizado)' }]);
+    if (i === null) return;
+    const tipo: TipoBloco = i === 0 ? 'tarefa' : 'aprendizado';
+    const nome = await pedirTexto(
+      tipo === 'tarefa' ? 'Novo bloco' : 'Novo bloco de palavras',
+      tipo === 'tarefa' ? 'Ex.: Rotina, um projeto, uma pessoa.' : 'Ex.: Palavras em português.',
     );
+    if (!nome) return;
+    const bloco = await useApp.getState().criarBloco(nome, tipo);
+    router.push({ pathname: '/bloco/[id]', params: { id: bloco.id } });
   }
 
   const subHoje =
@@ -79,7 +69,7 @@ export default function BlocosTela() {
   );
 
   const cardNovo = (
-    <CardGrade icone="plus" corIcone={c.textoSuave} titulo="Novo bloco" tracejado onPress={novoBloco} />
+    <CardGrade icone="plus" corIcone={c.textoSuave} titulo="Novo bloco" tracejado onPress={() => void novoBloco()} />
   );
 
   return (

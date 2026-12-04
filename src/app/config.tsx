@@ -1,9 +1,10 @@
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActionSheetIOS, Alert, Linking, ScrollView, Switch, View } from 'react-native';
+import { Alert, Linking, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { escolherOpcao } from '@/components/dialogos';
 import { Contador, SeletorHorario } from '@/components/Seletores';
 import { LinhaSecao, Secao, Texto } from '@/components/ui';
 import { resumoDoBackup } from '@/domain/backup';
@@ -42,9 +43,9 @@ export default function ConfigTela() {
     setPermissao(ok);
     if (ok) await ressincronizar();
     else {
-      Alert.alert('Notificações desativadas', 'Para receber os avisos, ative as notificações do app nos Ajustes do iPhone.', [
+      Alert.alert('Notificações desativadas', 'Para receber os avisos, ative as notificações do app nas configurações do celular.', [
         { text: 'Agora não', style: 'cancel' },
-        { text: 'Abrir Ajustes', onPress: () => void Linking.openSettings() },
+        { text: 'Abrir configurações', onPress: () => void Linking.openSettings() },
       ]);
     }
   }
@@ -60,13 +61,12 @@ export default function ConfigTela() {
       await importarPresetNoBloco(deAprendizado[0].id);
       return;
     }
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: 'Importar para qual bloco?', options: [...deAprendizado.map((b) => b.nome), 'Cancelar'], cancelButtonIndex: deAprendizado.length },
-      (i) => {
-        const b = deAprendizado[i];
-        if (b) void importarPresetNoBloco(b.id);
-      },
+    const i = await escolherOpcao(
+      deAprendizado.map((b) => ({ rotulo: b.nome })),
+      'Importar para qual bloco?',
     );
+    const b = i === null ? undefined : deAprendizado[i];
+    if (b) await importarPresetNoBloco(b.id);
   }
 
   async function exportar() {
@@ -186,7 +186,7 @@ export default function ConfigTela() {
         <LinhaSecao titulo="Importar backup" onPress={() => void importar()} cor={c.acoes.esquerda} ultima />
       </Secao>
       <Texto variante="legenda" fraco style={{ marginHorizontal: espaco.xl, marginTop: espaco.s }}>
-        Seus dados ficam só neste iPhone. Exporte de vez em quando e guarde o arquivo em Arquivos ou no iCloud Drive.
+        Seus dados ficam só neste celular. Exporte de vez em quando e guarde o arquivo num lugar seguro (Arquivos, iCloud Drive, Google Drive).
       </Texto>
 
       {__DEV__ ? (
