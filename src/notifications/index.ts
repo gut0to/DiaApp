@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { horarioDeHoje, lerHorario, proximaVirada } from '@/domain/dia';
 import { itensEmHoje } from '@/domain/fila';
@@ -10,7 +11,18 @@ const idAdiado = (subtarefaId: string) => `adiado:${subtarefaId}`;
 
 export type DestinoNotificacao = '/cards' | '/hoje';
 
+/** Android 8+ só mostra notificação dentro de um canal; precisa existir antes do pedido de permissão. */
+async function criarCanalAndroid(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('default', {
+    name: 'Lembretes',
+    // eslint-disable-next-line import/namespace -- reexportado via `export *`, o plugin não enxerga
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+}
+
 export function configurarNotificacoes(): void {
+  void criarCanalAndroid().catch(() => {});
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
