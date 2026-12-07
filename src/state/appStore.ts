@@ -173,6 +173,19 @@ export const useApp = create<AppState>()((set, get) => {
     await sincronizarNotificacoes(estado, subtarefas, config, agora(), ignorar);
   }
 
+  /** Itens da lista Dinâmico com um marcar/desmarcar em andamento (toque duplo rápido). */
+  const alternando = new Set<string>();
+
+  async function umPorVez(subtarefaId: string, acao: () => Promise<void>): Promise<void> {
+    if (alternando.has(subtarefaId)) return;
+    alternando.add(subtarefaId);
+    try {
+      await acao();
+    } finally {
+      alternando.delete(subtarefaId);
+    }
+  }
+
   let viradaEmAndamento: Promise<void> | null = null;
 
   async function virarSePreciso(): Promise<void> {
@@ -428,16 +441,17 @@ export const useApp = create<AppState>()((set, get) => {
       await executarEfeitos(efeitos, { estado, config: get().config, agora: now });
     },
 
-    async marcarFeitoHoje(subtarefaId) {
-      const achado = acharSubEBloco(subtarefaId);
-      if (!achado) return;
-      const now = agora();
-      const r = marcarFeitoNaListaHoje({
-        estado: get().estado,
-        subtarefa: achado.sub,
-        bloco: achado.bloco,
-        agora: now,
-        eventoId: randomUUID(),
+    marcarFeitoHoje(subtarefaId) {
+      return umPorVez(subtarefaId, async () => {
+        const achado = acharSubEBloco(subtarefaId);
+        if (!achado || get().estado.itens[subtarefaId]?.status !== 'hoje') return;
+        const now = agora();
+        const r = marcarFeitoNaListaHoje({
+          estado: get().estado,
+          subtarefa: achado.sub,
+          bloco: achado.bloco,
+          agora: now,
+          eventoId: randomUUID(),
       });
       const db = await obterDb();
       await db.withTransactionAsync(async () => {
@@ -448,25 +462,28 @@ export const useApp = create<AppState>()((set, get) => {
       set({ estado: r.estado, eventosDoDia: r.evento ? [...get().eventosDoDia, r.evento] : get().eventosDoDia });
       trocarSubtarefa(r.subtarefa);
       await executarEfeitos(r.efeitos, { estado: r.estado, config: get().config, agora: now });
+      });
     },
 
-    async desmarcarFeitoHoje(subtarefaId) {
-      const achado = acharSubEBloco(subtarefaId);
-      if (!achado) return;
-      const now = agora();
-      const { estado, eventosDoDia } = get();
-      const r = desmarcarFeitoNaListaHoje(estado, achado.sub);
-      const evento = ultimoFeitoDoDia(eventosDoDia, subtarefaId, estado.dia);
-      const db = await obterDb();
-      await db.withTransactionAsync(async () => {
-        const item = r.estado.itens[subtarefaId];
-        if (item) await estadoRepo.salvarItem(db, r.estado.dia, item);
-        await subtarefasRepo.salvar(db, r.subtarefa);
-        if (evento) await historicoRepo.apagar(db, evento.id);
+    desmarcarFeitoHoje(subtarefaId) {
+      return umPorVez(subtarefaId, async () => {
+        const achado = acharSubEBloco(subtarefaId);
+        if (!achado) return;
+        const now = agora();
+        const { estado, eventosDoDia } = get();
+        const r = desmarcarFeitoNaListaHoje(estado, achado.sub);
+        const evento = ultimoFeitoDoDia(eventosDoDia, subtarefaId, estado.dia);
+        const db = await obterDb();
+        await db.withTransactionAsync(async () => {
+          const item = r.estado.itens[subtarefaId];
+          if (item) await estadoRepo.salvarItem(db, r.estado.dia, item);
+          await subtarefasRepo.salvar(db, r.subtarefa);
+          if (evento) await historicoRepo.apagar(db, evento.id);
       });
       set({ estado: r.estado, eventosDoDia: eventosDoDia.filter((e) => e.id !== evento?.id) });
       trocarSubtarefa(r.subtarefa);
       await executarEfeitos(r.efeitos, { estado: r.estado, config: get().config, agora: now });
+      });
     },
 
     async salvarConfig(parcial) {
