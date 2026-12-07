@@ -1,6 +1,6 @@
 import type { SFSymbol } from 'expo-symbols';
 
-/** Ícones que o usuário pode escolher para um bloco (SF Symbols do iOS). */
+/** Ícones que o usuário pode escolher para um bloco (nomes SF Symbols; no Android viram Material, ver simbolos.ts). */
 export const ICONES_BLOCO = [
   'tag',
   'applewatch',
