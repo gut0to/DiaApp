@@ -13,6 +13,7 @@ import {
   aparenciaPadrao,
   ADIAR_MINUTOS,
   CONFIG_PADRAO,
+  limitarPalavrasPorDia,
   type Bloco,
   type Config,
   type EstadoDoDia,
@@ -491,7 +492,7 @@ export const useApp = create<AppState>()((set, get) => {
       const config: Config = {
         ...anterior,
         ...parcial,
-        palavrasPorDia: Math.max(0, Math.min(50, Math.round(parcial.palavrasPorDia ?? anterior.palavrasPorDia))),
+        palavrasPorDia: limitarPalavrasPorDia(parcial.palavrasPorDia ?? anterior.palavrasPorDia),
       };
       const db = await obterDb();
       await configRepo.salvar(db, config);

@@ -1,6 +1,8 @@
 import { somarDias } from './dia';
 import {
   aparenciaPadrao,
+  horarioValido,
+  limitarPalavrasPorDia,
   type AcaoHistorico,
   type Bloco,
   type Config,
@@ -117,8 +119,10 @@ function validarConfig(v: unknown): v is Omit<Config, 'blocosSemeados'> & Partia
   return (
     isObj(v) &&
     isStr(v.horarioAcordar) &&
+    horarioValido(v.horarioAcordar) &&
     isNum(v.palavrasPorDia) &&
     isStr(v.horarioFimDaTarde) &&
+    horarioValido(v.horarioFimDaTarde) &&
     isBool(v.onboardingConcluido)
   );
 }
@@ -164,7 +168,7 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
       versao: dados.versao,
       exportadoEm: isStr(dados.exportadoEm) ? dados.exportadoEm : '',
       // Restaurar nunca recria os blocos iniciais.
-      config: { ...dados.config, blocosSemeados: true },
+      config: { ...dados.config, palavrasPorDia: limitarPalavrasPorDia(dados.config.palavrasPorDia), blocosSemeados: true },
       blocos,
       subtarefas,
       estadoDoDia: (dados.estadoDoDia as EstadoDoDia | undefined) ?? null,
