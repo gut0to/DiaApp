@@ -1,6 +1,6 @@
 # Desenrola
 
-App de iPhone para render mais no dia de hoje: suas tarefas aparecem uma por vez, em cards,
+App para render mais no dia de hoje: suas tarefas aparecem uma por vez, em cards,
 e você decide cada uma com um gesto (⬆️ Hoje · ⬅️ adiar 2 h · ➡️ feito · ⬇️ não hoje).
 
 Tudo fica no aparelho (SQLite). Sem servidor, sem login. Backup por arquivo JSON.
