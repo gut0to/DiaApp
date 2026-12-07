@@ -8,6 +8,7 @@ import { diaLogico } from '@/domain/dia';
 import { alternarPulo, type BlocosPulados } from '@/domain/fila';
 import { ultimoFeitoDoDia } from '@/domain/historico';
 import { mover, ordemNoFim } from '@/domain/ordem';
+import { sementesQueFaltam } from '@/domain/sementes';
 import {
   aparenciaPadrao,
   ADIAR_MINUTOS,
@@ -106,6 +107,59 @@ export const useApp = create<AppState>()((set, get) => {
     set({ subtarefas: get().subtarefas.map((x) => (x.id === s.id ? s : x)) });
   }
 
+  /**
+   * Cria os blocos iniciais uma vez só (D32): num app novo, todos; num app que já tem dados,
+   * só os que faltam pelo nome. Depois marca na config, para que apagar um não o recrie.
+   */
+  async function semearSePreciso(): Promise<void> {
+    const { config, blocos, subtarefas } = get();
+    if (config.blocosSemeados) return;
+    const criadoEm = agora().toISOString();
+    let ordem = ordemNoFim(blocos);
+    const novosBlocos: Bloco[] = [];
+    const novasSubs: Subtarefa[] = [];
+    for (const semente of sementesQueFaltam(blocos)) {
+      const bloco: Bloco = {
+        id: randomUUID(),
+        nome: semente.nome,
+        tipo: semente.tipo,
+        ordem: ordem++,
+        diasSemana: [],
+        icone: semente.icone,
+        cor: semente.cor,
+        rotinaPadrao: semente.rotinaPadrao ?? false,
+        dataPadrao: semente.dataPadrao ?? false,
+        criadoEm,
+      };
+      novosBlocos.push(bloco);
+      (semente.itens ?? []).forEach((texto, i) => {
+        novasSubs.push({
+          id: randomUUID(),
+          blocoId: bloco.id,
+          texto,
+          ordem: i + 1,
+          rotina: false,
+          dataMarcada: null,
+          concluidaEm: null,
+          significado: null,
+          exemplo: null,
+          vistaEm: null,
+          intervaloDias: 0,
+          proximaRevisao: null,
+          criadoEm,
+        });
+      });
+    }
+    const novaConfig: Config = { ...config, blocosSemeados: true };
+    const db = await obterDb();
+    await db.withTransactionAsync(async () => {
+      for (const b of novosBlocos) await blocosRepo.salvar(db, b);
+      for (const sub of novasSubs) await subtarefasRepo.salvar(db, sub);
+      await configRepo.salvar(db, novaConfig);
+    });
+    set({ config: novaConfig, blocos: [...blocos, ...novosBlocos], subtarefas: [...subtarefas, ...novasSubs] });
+  }
+
   let viradaEmAndamento: Promise<void> | null = null;
 
   async function virarSePreciso(): Promise<void> {
@@ -142,6 +196,7 @@ export const useApp = create<AppState>()((set, get) => {
         ]);
         const eventosDoDia = estadoSalvo ? await historicoRepo.listarDoDia(db, estadoSalvo.dia) : [];
         set({ config, blocos, subtarefas, estado: estadoSalvo ?? ESTADO_VAZIO, eventosDoDia, pulados });
+        await semearSePreciso();
         await get().verificarVirada();
         set({ carregado: true });
         const s = get();
@@ -168,6 +223,8 @@ export const useApp = create<AppState>()((set, get) => {
         ordem: ordemNoFim(get().blocos),
         diasSemana: [],
         ...aparenciaPadrao(tipo),
+        rotinaPadrao: false,
+        dataPadrao: false,
         criadoEm: agora().toISOString(),
       };
       const db = await obterDb();
@@ -219,13 +276,14 @@ export const useApp = create<AppState>()((set, get) => {
         blocoId,
         texto: textoLimpo(campos.texto),
         ordem: ordemNoFim(doBloco),
-        rotina: campos.rotina ?? false,
+        rotina: campos.rotina ?? get().blocos.find((b) => b.id === blocoId)?.rotinaPadrao ?? false,
         dataMarcada: campos.dataMarcada ?? null,
         concluidaEm: null,
         significado: campos.significado ?? null,
         exemplo: campos.exemplo ?? null,
-        aprendida: false,
         vistaEm: null,
+        intervaloDias: 0,
+        proximaRevisao: null,
         criadoEm: agora().toISOString(),
       };
       const db = await obterDb();
@@ -290,8 +348,9 @@ export const useApp = create<AppState>()((set, get) => {
           concluidaEm: null,
           significado: p.significado,
           exemplo: p.exemplo,
-          aprendida: false,
           vistaEm: null,
+          intervaloDias: 0,
+          proximaRevisao: null,
           criadoEm,
         });
       }
