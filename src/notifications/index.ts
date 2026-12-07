@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { horarioDeHoje, lerHorario, proximaVirada } from '@/domain/dia';
 import { itensEmHoje } from '@/domain/fila';
 import type { Config, Efeito, EstadoDoDia, Subtarefa } from '@/domain/types';
+import { agora } from '@/state/relogio';
 
 const ID_MANHA = 'manha';
 const ID_FIM_DA_TARDE = 'fimDaTarde';
@@ -66,7 +67,8 @@ async function cancelar(id: string): Promise<void> {
 }
 
 async function agendarEm(id: string, titulo: string, corpo: string, quando: Date, url: DestinoNotificacao) {
-  if (quando.getTime() <= Date.now()) return;
+  // Relógio do app (pode estar adiantado no modo dev), igual ao resto da lógica.
+  if (quando.getTime() <= agora().getTime()) return;
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
