@@ -173,15 +173,19 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
   };
 }
 
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}/;
+
 /** Converte a subtarefa do arquivo para o formato atual (v1 → repetição espaçada). */
 function converterSubtarefa(s: SubtarefaDoArquivo): Subtarefa {
   const { aprendida, ...resto } = s;
   if (s.intervaloDias !== undefined && s.proximaRevisao !== undefined) {
     return { ...resto, intervaloDias: s.intervaloDias, proximaRevisao: s.proximaRevisao };
   }
-  if (s.vistaEm === null) return { ...resto, intervaloDias: 0, proximaRevisao: null };
+  // Sem vistaEm, a palavra marcada "Já aprendi" no editor conta a partir de quando foi criada.
+  const base = s.vistaEm ?? (aprendida && DATA_ISO.test(s.criadoEm) ? s.criadoEm : null);
+  if (base === null) return { ...resto, intervaloDias: 0, proximaRevisao: null };
   const intervalo = aprendida ? 7 : 1;
-  return { ...resto, intervaloDias: intervalo, proximaRevisao: somarDias(s.vistaEm.slice(0, 10), intervalo) };
+  return { ...resto, intervaloDias: intervalo, proximaRevisao: somarDias(base.slice(0, 10), intervalo) };
 }
 
 export function resumoDoBackup(b: Backup): string {
