@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, TextInput, useColorScheme, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,7 @@ import { LinhaDeslizavel } from '@/components/LinhaDeslizavel';
 import { ListaArrastavel } from '@/components/ListaArrastavel';
 import { useTeclado } from '@/components/teclado';
 import { Botao, BotaoIcone, Icone, Texto, Vazio } from '@/components/ui';
-import type { Bloco, Subtarefa } from '@/domain/types';
+import type { Bloco, Subtarefa, TipoBloco } from '@/domain/types';
 import { importarPresetNoBloco } from '@/presets/importar';
 import { useApp } from '@/state/appStore';
 import { useBloco, useBlocoPuladoHoje, useSubtarefasDoBloco } from '@/state/selecoes';
@@ -20,6 +20,12 @@ import { corDoBloco, iconeDoBloco } from '@/theme/icones';
 import { plural, rotuloData } from '@/util/formato';
 
 const ALTURA_LINHA = 60;
+
+const NOME_DO_TIPO: Record<TipoBloco, string> = {
+  tarefa: 'Bloco de tarefas',
+  aprendizado: 'Bloco de palavras (aprendizado)',
+  frase: 'Bloco de frases',
+};
 
 export default function EditarBlocoTela() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,6 +38,7 @@ export default function EditarBlocoTela() {
   const hoje = useApp((s) => s.estado.dia);
   const puladoHoje = useBlocoPuladoHoje(id);
   const [texto, setTexto] = useState('');
+  const [escolherDias, setEscolherDias] = useState(false);
   const { rolagem, propsScroll } = useAutoRolagem();
   const { espacador, garantirVisivel } = useTeclado({
     rolarPara: (y) => rolagem.ref.current?.scrollTo({ y, animated: true }),
@@ -49,6 +56,15 @@ export default function EditarBlocoTela() {
   }
 
   const aprendizado = bloco.tipo === 'aprendizado';
+  const frase = bloco.tipo === 'frase';
+  const mostrarDias = escolherDias || bloco.diasSemana.length > 0;
+
+  function alternarDias(ligar: boolean) {
+    if (!bloco) return;
+    setEscolherDias(ligar);
+    // Desligado = todo dia.
+    if (!ligar && bloco.diasSemana.length > 0) void useApp.getState().salvarBloco({ ...bloco, diasSemana: [] });
+  }
   const ativas = subtarefas.filter((s) => s.concluidaEm === null);
   const concluidas = subtarefas.length - ativas.length;
 
@@ -63,7 +79,7 @@ export default function EditarBlocoTela() {
   async function mais(b: Bloco) {
     const opcoes: Opcao[] = [
       { rotulo: 'Renomear' },
-      { rotulo: b.tipo === 'tarefa' ? 'Transformar em bloco de palavras' : 'Transformar em bloco de tarefas' },
+      { rotulo: 'Mudar tipo do bloco' },
       ...(b.tipo === 'aprendizado' ? [{ rotulo: 'Importar preset de palavras' }] : []),
       { rotulo: puladoHoje ? 'Voltar pra hoje' : 'Pular bloco hoje' },
       { rotulo: 'Apagar bloco', destrutiva: true },
@@ -78,7 +94,9 @@ export default function EditarBlocoTela() {
       const nome = await pedirTexto('Renomear bloco', undefined, b.nome);
       if (nome) void useApp.getState().salvarBloco({ ...b, nome });
     } else if (i === 1) {
-      void useApp.getState().salvarBloco({ ...b, tipo: b.tipo === 'tarefa' ? 'aprendizado' : 'tarefa' });
+      const tipos = (Object.keys(NOME_DO_TIPO) as TipoBloco[]).filter((t) => t !== b.tipo);
+      const j = await escolherOpcao(tipos.map((t) => ({ rotulo: NOME_DO_TIPO[t] })), 'Transformar em');
+      if (j !== null) void useApp.getState().salvarBloco({ ...b, tipo: tipos[j] });
     } else if (i === iApagar) {
       Alert.alert(
         `Apagar “${b.nome}”?`,
@@ -156,10 +174,22 @@ export default function EditarBlocoTela() {
               </Texto>
             </Pressable>
           ) : null}
-          <Texto variante="legenda" suave peso="600" style={{ marginTop: espaco.m }}>
-            {aprendizado ? 'BLOCO DE PALAVRAS · DIAS ATIVOS' : 'DIAS ATIVOS'}
-          </Texto>
-          <DiasSemana valor={bloco.diasSemana} onChange={(dias) => void useApp.getState().salvarBloco({ ...bloco, diasSemana: dias })} />
+          {frase ? null : (
+            <View style={[estilos.chave, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
+              <View style={estilos.chaveLinha}>
+                <View style={{ flex: 1 }}>
+                  <Texto peso="600">Escolher dias</Texto>
+                  <Texto variante="legenda" suave>
+                    {mostrarDias ? 'Só aparece nos dias marcados.' : 'Desligado: aparece todo dia.'}
+                  </Texto>
+                </View>
+                <Switch value={mostrarDias} onValueChange={alternarDias} trackColor={{ true: c.acoes.direita }} />
+              </View>
+              {mostrarDias ? (
+                <DiasSemana valor={bloco.diasSemana} onChange={(dias) => void useApp.getState().salvarBloco({ ...bloco, diasSemana: dias })} />
+              ) : null}
+            </View>
+          )}
         </View>
 
         <View style={[estilos.cartao, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
@@ -168,7 +198,9 @@ export default function EditarBlocoTela() {
             <Texto suave style={{ paddingHorizontal: espaco.l, paddingVertical: espaco.m }}>
               {aprendizado
                 ? 'Adicione palavras abaixo ou importe o preset pronto.'
-                : 'Adicione as subtarefas na ordem em que quer fazer. Arraste ≡ para mudar a prioridade.'}
+                : frase
+                  ? 'Frases curtas que te animam. Uma aparece por dia no topo do Dinâmico.'
+                  : 'Adicione as subtarefas na ordem em que quer fazer. Arraste ≡ para mudar a prioridade.'}
             </Texto>
           ) : (
             <ListaArrastavel
@@ -200,13 +232,13 @@ export default function EditarBlocoTela() {
                           </Texto>
                         </View>
                       ) : null}
-                      {aprendizado && s.aprendida ? (
+                      {aprendizado && s.proximaRevisao ? (
                         <Texto variante="legenda" fraco>
-                          aprendida
+                          {s.proximaRevisao <= hoje ? 'revisar hoje' : `volta ${rotuloData(s.proximaRevisao, hoje)}`}
                         </Texto>
                       ) : null}
                     </Pressable>
-                    {!aprendizado ? (
+                    {bloco.tipo === 'tarefa' ? (
                       <BotaoIcone
                         icone={s.rotina ? 'repeat.circle.fill' : 'repeat.circle'}
                         rotulo={s.rotina ? 'Rotina: sim. Tocar para tornar pontual' : 'Rotina: não. Tocar para tornar rotina'}
@@ -227,7 +259,7 @@ export default function EditarBlocoTela() {
               ref={campo}
               value={texto}
               onChangeText={setTexto}
-              placeholder={aprendizado ? 'Adicionar palavra…' : 'Adicionar subtarefa…'}
+              placeholder={aprendizado ? 'Adicionar palavra…' : frase ? 'Adicionar frase…' : 'Adicionar subtarefa…'}
               placeholderTextColor={c.textoFraco}
               style={[estilos.campo, { color: c.texto }]}
               returnKeyType="done"
@@ -249,7 +281,7 @@ export default function EditarBlocoTela() {
           <View style={{ paddingHorizontal: espaco.l, marginTop: espaco.xl }}>
             <Botao titulo="Importar preset de palavras" icone="square.and.arrow.down" onPress={() => void importarPresetNoBloco(bloco.id)} />
           </View>
-        ) : (
+        ) : frase ? null : (
           <View style={[estilos.legenda, { paddingHorizontal: espaco.l }]}>
             <Icone nome="repeat.circle.fill" tamanho={14} cor={c.textoFraco} />
             <Texto variante="legenda" fraco style={{ flex: 1 }}>
@@ -307,5 +339,7 @@ const estilos = StyleSheet.create({
     paddingVertical: espaco.s,
     borderRadius: raio.m,
   },
+  chave: { marginTop: espaco.m, padding: espaco.m, borderRadius: raio.l, borderCurve: 'continuous', gap: espaco.m },
+  chaveLinha: { flexDirection: 'row', alignItems: 'center', gap: espaco.m },
   legenda: { flexDirection: 'row', gap: espaco.s, marginTop: espaco.xl, alignItems: 'flex-start' },
 });
