@@ -60,8 +60,8 @@ export function CardGrade({
 
 export function CardBloco({ bloco, contagem, onPress }: { bloco: Bloco; contagem: number; onPress: () => void }) {
   const esquema = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const palavra = bloco.tipo === 'aprendizado';
-  const sub = `${contagem} ${palavra ? (contagem === 1 ? 'palavra' : 'palavras') : contagem === 1 ? 'tarefa' : 'tarefas'}`;
+  const [um, varios] = { tarefa: ['tarefa', 'tarefas'], aprendizado: ['palavra', 'palavras'], frase: ['frase', 'frases'] }[bloco.tipo];
+  const sub = `${contagem} ${contagem === 1 ? um : varios}`;
   return (
     <CardGrade
       icone={iconeDoBloco(bloco.icone)}

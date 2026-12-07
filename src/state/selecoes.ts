@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { adiadoVencido, montarFila, proximosAdiados, puladosDoDia, type CardDaFila } from '@/domain/fila';
+import { fraseDoDia } from '@/domain/frases';
 import type { Bloco, Subtarefa } from '@/domain/types';
 
 import { useApp } from './appStore';
@@ -55,4 +56,12 @@ export function useSubtarefasDoBloco(blocoId: string | undefined): Subtarefa[] {
     () => subtarefas.filter((s) => s.blocoId === blocoId).sort((a, b) => a.ordem - b.ordem),
     [subtarefas, blocoId],
   );
+}
+
+/** A frase do dia (blocos do tipo "frase"), ou null se não houver nenhuma. */
+export function useFraseDoDia(): string | null {
+  const blocos = useApp((s) => s.blocos);
+  const subtarefas = useApp((s) => s.subtarefas);
+  const dia = useApp((s) => s.estado.dia);
+  return useMemo(() => fraseDoDia(blocos, subtarefas, dia)?.texto ?? null, [blocos, subtarefas, dia]);
 }

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-n
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FraseDoDia } from '@/components/FraseDoDia';
 import { Botao, Cabecalho, Icone, Texto, Vazio } from '@/components/ui';
 import type { Bloco, Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
@@ -73,6 +74,7 @@ export default function HojeTela() {
         titulo="Dinâmico"
         sub={pendentes > 0 ? `${plural(pendentes, 'coisa tem', 'coisas têm')} que sair hoje` : 'tem que sair hoje'}
       />
+      <FraseDoDia style={{ paddingHorizontal: espaco.l, marginBottom: espaco.m }} />
 
       {grupos.length === 0 ? (
         <Vazio titulo="Nada pendente pra hoje." texto="Nos cards, jogue pra cima o que tem que sair hoje.">

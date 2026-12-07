@@ -4,6 +4,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FraseDoDia } from '@/components/FraseDoDia';
 import { CardConteudo, SwipeCard, type SwipeCardRef } from '@/components/SwipeCard';
 import { Botao, Icone, Texto, type NomeIcone } from '@/components/ui';
 import { rotuloDoGesto } from '@/domain/acoes';
@@ -87,6 +88,7 @@ export default function CardsTela() {
           </Texto>
         ) : null}
       </View>
+      <FraseDoDia style={{ marginTop: espaco.s }} />
 
       <View style={estilos.palco}>
         {atual ? (
@@ -192,7 +194,9 @@ function rotuloOrigem(card: CardDaFila): string | null {
     case 'naoHojeOntem':
       return 'ficou de ontem';
     case 'aprendizado':
-      return card.subtarefa.aprendida ? 'palavra · revisão' : 'palavra do dia';
+      return 'palavra nova';
+    case 'revisao':
+      return 'palavra · revisão';
     default:
       return null;
   }

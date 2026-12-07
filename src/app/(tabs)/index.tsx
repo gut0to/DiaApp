@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAutoRolagem } from '@/components/autoRolagem';
 import { CardBloco, CardGrade } from '@/components/CardBloco';
 import { escolherOpcao, pedirTexto } from '@/components/dialogos';
+import { FraseDoDia } from '@/components/FraseDoDia';
 import { GradeArrastavel } from '@/components/GradeArrastavel';
 import { BotaoIcone, Texto } from '@/components/ui';
 import type { TipoBloco } from '@/domain/types';
@@ -38,12 +39,21 @@ export default function BlocosTela() {
     subtarefas.filter((s) => s.blocoId === blocoId && s.concluidaEm === null).length;
 
   async function novoBloco() {
-    const i = await escolherOpcao([{ rotulo: 'Bloco de tarefas' }, { rotulo: 'Bloco de palavras (aprendizado)' }]);
+    const tipos: TipoBloco[] = ['tarefa', 'aprendizado', 'frase'];
+    const i = await escolherOpcao([
+      { rotulo: 'Bloco de tarefas' },
+      { rotulo: 'Bloco de palavras (aprendizado)' },
+      { rotulo: 'Bloco de frases' },
+    ]);
     if (i === null) return;
-    const tipo: TipoBloco = i === 0 ? 'tarefa' : 'aprendizado';
+    const tipo = tipos[i];
     const nome = await pedirTexto(
-      tipo === 'tarefa' ? 'Novo bloco' : 'Novo bloco de palavras',
-      tipo === 'tarefa' ? 'Ex.: Rotina, um projeto, uma pessoa.' : 'Ex.: Palavras em português.',
+      { tarefa: 'Novo bloco', aprendizado: 'Novo bloco de palavras', frase: 'Novo bloco de frases' }[tipo],
+      {
+        tarefa: 'Ex.: Rotina, um projeto, uma pessoa.',
+        aprendizado: 'Ex.: Palavras em português.',
+        frase: 'Frases curtas; uma aparece por dia no topo.',
+      }[tipo],
     );
     if (!nome) return;
     const bloco = await useApp.getState().criarBloco(nome, tipo);
@@ -81,6 +91,7 @@ export default function BlocosTela() {
           paddingBottom: insets.bottom + 110,
           paddingHorizontal: MARGEM,
         }}>
+        <FraseDoDia style={{ marginBottom: ESPACO_GRADE, paddingHorizontal: 4 }} />
         <GradeArrastavel
           itens={blocos}
           alturaCelula={lado}
