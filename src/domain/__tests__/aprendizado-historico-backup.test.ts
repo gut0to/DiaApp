@@ -1,5 +1,5 @@
-import { escolherPalavras } from '../aprendizado';
-import { BACKUP_APP, validarBackup } from '../backup';
+import { escolherPalavras, proximoIntervalo, responderPalavra } from '../aprendizado';
+import { BACKUP_APP, BACKUP_VERSAO, validarBackup } from '../backup';
 import { agruparPorDia, contarDia } from '../historico';
 import { mover } from '../ordem';
 import type { EventoHistorico } from '../types';
@@ -9,23 +9,45 @@ describe('palavras do dia', () => {
   const w1 = bloco({ id: 'w1', tipo: 'aprendizado', ordem: 1 });
   const w2 = bloco({ id: 'w2', tipo: 'aprendizado', ordem: 2 });
 
-  it('nunca vistas primeiro, depois vistas há mais tempo; aprendidas por último', () => {
+  const HOJE = '2026-12-07';
+
+  it('revisões vencidas entram todas (mais atrasada primeiro); as do futuro não', () => {
     const subs = [
-      sub('w1', { id: 'aprendida', aprendida: true, ordem: 1 }),
-      sub('w1', { id: 'recente', vistaEm: '2026-12-01T10:00:00.000Z', ordem: 2 }),
-      sub('w1', { id: 'antiga', vistaEm: '2026-11-01T10:00:00.000Z', ordem: 3 }),
-      sub('w2', { id: 'nunca', ordem: 1 }),
+      sub('w1', { id: 'ontem', proximaRevisao: '2026-12-06', intervaloDias: 2, ordem: 1 }),
+      sub('w1', { id: 'semana', proximaRevisao: '2026-11-30', intervaloDias: 4, ordem: 2 }),
+      sub('w1', { id: 'hoje', proximaRevisao: HOJE, intervaloDias: 1, ordem: 3 }),
+      sub('w1', { id: 'futuro', proximaRevisao: '2026-12-10', intervaloDias: 4, ordem: 4 }),
     ];
-    expect(escolherPalavras([w1, w2], subs, 4)).toEqual(['nunca', 'antiga', 'recente', 'aprendida']);
+    expect(escolherPalavras([w1], subs, HOJE, 0).revisoes).toEqual(['semana', 'ontem', 'hoje']);
   });
 
-  it('limite é do app inteiro, não por bloco; empate pela ordem do bloco', () => {
-    const subs = [sub('w2', { id: 'b2' }), sub('w1', { id: 'a1' }), sub('w1', { id: 'a2', ordem: 2 })];
-    expect(escolherPalavras([w1, w2], subs, 2)).toEqual(['a1', 'a2']);
+  it('limite vale só para as novas, no app inteiro; empate pela ordem do bloco', () => {
+    const subs = [
+      sub('w2', { id: 'b2' }),
+      sub('w1', { id: 'a1' }),
+      sub('w1', { id: 'a2', ordem: 2 }),
+      sub('w2', { id: 'rev', proximaRevisao: HOJE, intervaloDias: 1 }),
+    ];
+    expect(escolherPalavras([w1, w2], subs, HOJE, 2)).toEqual({ revisoes: ['rev'], novas: ['a1', 'a2'] });
   });
 
   it('menos palavras que o limite: mostra as que tiver', () => {
-    expect(escolherPalavras([w1], [sub('w1', { id: 'so' })], config().palavrasPorDia)).toEqual(['so']);
+    expect(escolherPalavras([w1], [sub('w1', { id: 'so' })], HOJE, config().palavrasPorDia).novas).toEqual(['so']);
+  });
+
+  it('intervalo cresce: difícil volta amanhã, médio ×1,5 (mín. 2), fácil ×2,5 (mín. 4)', () => {
+    expect(proximoIntervalo(0, 'dificil')).toBe(1);
+    expect(proximoIntervalo(10, 'dificil')).toBe(1);
+    expect(proximoIntervalo(0, 'medio')).toBe(2);
+    expect(proximoIntervalo(4, 'medio')).toBe(6);
+    expect(proximoIntervalo(0, 'facil')).toBe(4);
+    expect(proximoIntervalo(4, 'facil')).toBe(10);
+    expect(proximoIntervalo(10, 'facil')).toBe(25);
+  });
+
+  it('responder agenda a próxima revisão a partir do dia lógico', () => {
+    const r = responderPalavra(sub('w1', { intervaloDias: 4 }), 'facil', HOJE, '2026-12-07T10:00:00.000Z');
+    expect(r).toMatchObject({ intervaloDias: 10, proximaRevisao: '2026-12-17', vistaEm: '2026-12-07T10:00:00.000Z' });
   });
 });
 
@@ -91,9 +113,24 @@ describe('backup', () => {
   });
 
   it('importar backup de versão maior: recusa', () => {
-    const r = validarBackup({ ...valido, versao: 2 });
+    const r = validarBackup({ ...valido, versao: BACKUP_VERSAO + 1 });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.erro).toMatch(/versão mais nova/);
+  });
+
+  it('backup v1 com palavra "aprendida" vira repetição espaçada', () => {
+    const palavra = {
+      id: 'p', blocoId: 'w', texto: 'efêmero', ordem: 1, rotina: false, dataMarcada: null, concluidaEm: null,
+      significado: null, exemplo: null, aprendida: true, vistaEm: '2026-12-01T10:00:00.000Z', criadoEm: 'x',
+    };
+    const blocoW = { id: 'w', nome: 'Palavras', tipo: 'aprendizado', ordem: 1, diasSemana: [], criadoEm: 'x' };
+    const r = validarBackup({ ...valido, blocos: [blocoW], subtarefas: [palavra] });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.backup.subtarefas[0]).toMatchObject({ intervaloDias: 7, proximaRevisao: '2026-12-08' });
+      expect(r.backup.blocos[0]).toMatchObject({ rotinaPadrao: false, dataPadrao: false });
+      expect(r.backup.config.blocosSemeados).toBe(true);
+    }
   });
 
   it('backup sem ícone/cor (versão anterior) recebe a aparência padrão', () => {
