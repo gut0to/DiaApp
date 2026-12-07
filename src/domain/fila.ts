@@ -35,6 +35,11 @@ export function alternarPulo(pulados: BlocosPulados | null, dia: DiaISO, blocoId
   return { dia, ids: pular ? [...atuais, blocoId] : atuais };
 }
 
+/** Ids das subtarefas que pertencem aos blocos pulados hoje. */
+export function subtarefasPuladas(subtarefas: readonly Subtarefa[], blocosPulados: ReadonlySet<Id>): ReadonlySet<Id> {
+  return new Set(subtarefas.filter((s) => blocosPulados.has(s.blocoId)).map((s) => s.id));
+}
+
 export function adiadoVencido(item: ItemDoDia, agora: Date): boolean {
   return (
     item.status === 'adiado' &&
@@ -110,10 +115,13 @@ export function montarFila(
   return fila;
 }
 
-/** Instantes dos adiados que ainda vão voltar (crescente). */
-export function proximosAdiados(estado: EstadoDoDia, agora: Date): InstanteISO[] {
+/** Instantes dos adiados que ainda vão voltar (crescente). Os de blocos pulados hoje não voltam. */
+export function proximosAdiados(estado: EstadoDoDia, agora: Date, pulados: ReadonlySet<Id> = new Set()): InstanteISO[] {
   return Object.values(estado.itens)
-    .filter((i) => i.status === 'adiado' && i.adiadoAte !== null && !adiadoVencido(i, agora))
+    .filter(
+      (i) =>
+        i.status === 'adiado' && i.adiadoAte !== null && !adiadoVencido(i, agora) && !pulados.has(i.subtarefaId),
+    )
     .map((i) => i.adiadoAte as string)
     .sort();
 }

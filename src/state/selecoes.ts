@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
 
-import { adiadoVencido, montarFila, proximosAdiados, puladosDoDia, type CardDaFila } from '@/domain/fila';
+import {
+  adiadoVencido,
+  montarFila,
+  proximosAdiados,
+  puladosDoDia,
+  subtarefasPuladas,
+  type CardDaFila,
+} from '@/domain/fila';
 import { fraseDoDia } from '@/domain/frases';
 import type { Bloco, Subtarefa } from '@/domain/types';
 
@@ -25,7 +32,12 @@ export function useBlocoPuladoHoje(blocoId: string): boolean {
 
 export function useProximosAdiados(agora: Date): string[] {
   const estado = useApp((s) => s.estado);
-  return useMemo(() => proximosAdiados(estado, agora), [estado, agora]);
+  const subtarefas = useApp((s) => s.subtarefas);
+  const pulados = useApp((s) => s.pulados);
+  return useMemo(
+    () => proximosAdiados(estado, agora, subtarefasPuladas(subtarefas, puladosDoDia(pulados, estado.dia))),
+    [estado, agora, subtarefas, pulados],
+  );
 }
 
 /** Progresso do bloco no dia: quantos itens do bloco já foram decididos / total do bloco hoje. */
