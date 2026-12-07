@@ -5,7 +5,7 @@ import { aplicarGesto, desmarcarFeitoNaListaHoje, marcarFeitoNaListaHoje } from 
 import type { Backup } from '@/domain/backup';
 import { aplicarLado, efeitosInversos, passoDoResultado, type Passo } from '@/domain/desfazer';
 import { diaLogico } from '@/domain/dia';
-import { alternarPulo, type BlocosPulados } from '@/domain/fila';
+import { alternarPulo, puladosDoDia, subtarefasPuladas, type BlocosPulados } from '@/domain/fila';
 import { ultimoFeitoDoDia } from '@/domain/historico';
 import { mover, ordemNoFim } from '@/domain/ordem';
 import { sementesQueFaltam } from '@/domain/sementes';
@@ -160,6 +160,13 @@ export const useApp = create<AppState>()((set, get) => {
     set({ config: novaConfig, blocos: [...blocos, ...novosBlocos], subtarefas: [...subtarefas, ...novasSubs] });
   }
 
+  /** Reagenda as notificações sem os adiados dos blocos pulados hoje. */
+  async function sincronizarComPulados(): Promise<void> {
+    const { estado, subtarefas, config, pulados } = get();
+    const ignorar = subtarefasPuladas(subtarefas, puladosDoDia(pulados, estado.dia));
+    await sincronizarNotificacoes(estado, subtarefas, config, agora(), ignorar);
+  }
+
   let viradaEmAndamento: Promise<void> | null = null;
 
   async function virarSePreciso(): Promise<void> {
@@ -199,8 +206,7 @@ export const useApp = create<AppState>()((set, get) => {
         await semearSePreciso();
         await get().verificarVirada();
         set({ carregado: true });
-        const s = get();
-        await sincronizarNotificacoes(s.estado, s.subtarefas, s.config, agora());
+        await sincronizarComPulados();
       } catch (e) {
         set({ erro: e instanceof Error ? e.message : String(e), carregado: true });
       }
@@ -267,6 +273,7 @@ export const useApp = create<AppState>()((set, get) => {
       set({ pulados });
       const db = await obterDb();
       await configRepo.salvarPulados(db, pulados);
+      await sincronizarComPulados();
     },
 
     async criarSubtarefa(blocoId, campos) {

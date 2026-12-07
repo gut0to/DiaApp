@@ -124,12 +124,16 @@ export async function executarEfeitos(
   }
 }
 
-/** Refaz todos os agendamentos a partir do estado atual (abrir app, virada, importar). */
+/**
+ * Refaz todos os agendamentos a partir do estado atual (abrir app, virada, importar, pular bloco).
+ * `ignorar`: subtarefas de blocos pulados hoje, que não voltam hoje.
+ */
 export async function sincronizarNotificacoes(
   estado: EstadoDoDia,
   subtarefas: Subtarefa[],
   config: Config,
   agora: Date,
+  ignorar: ReadonlySet<string> = new Set(),
 ): Promise<void> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -141,7 +145,7 @@ export async function sincronizarNotificacoes(
   const virada = proximaVirada(agora).getTime();
   const textos = new Map(subtarefas.map((s) => [s.id, s.texto]));
   for (const item of Object.values(estado.itens)) {
-    if (item.status !== 'adiado' || !item.adiadoAte) continue;
+    if (item.status !== 'adiado' || !item.adiadoAte || ignorar.has(item.subtarefaId)) continue;
     const t = new Date(item.adiadoAte).getTime();
     if (t > agora.getTime() && t < virada) {
       await agendarAdiado(item.subtarefaId, textos.get(item.subtarefaId) ?? 'Item adiado', item.adiadoAte);
