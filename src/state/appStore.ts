@@ -490,8 +490,11 @@ export const useApp = create<AppState>()((set, get) => {
       const db = await obterDb();
       await restaurarBackup(db, backup);
       // Não volta para carregado:false: isso desmontaria a navegação no meio da tela de config.
-      set({ estado: ESTADO_VAZIO });
+      set({ estado: ESTADO_VAZIO, erro: null });
       await get().iniciar();
+      // iniciar() guarda o erro em vez de lançar; aqui ele precisa chegar à tela de configurações.
+      const erro = get().erro;
+      if (erro) throw new Error(erro);
     },
   };
 });
