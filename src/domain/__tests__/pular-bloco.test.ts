@@ -1,4 +1,4 @@
-import { alternarPulo, montarFila, puladosDoDia } from '../fila';
+import { alternarPulo, montarFila, proximosAdiados, puladosDoDia, subtarefasPuladas } from '../fila';
 import { virarDia } from '../virada';
 import { bloco, config, em, sub } from './fabricas';
 
@@ -36,5 +36,19 @@ describe('pular bloco hoje', () => {
   it('pular num dia novo descarta os pulos de ontem', () => {
     const p = alternarPulo({ dia: '2026-12-02', ids: ['a'] }, '2026-12-03', 'b', true);
     expect(p).toEqual({ dia: '2026-12-03', ids: ['b'] });
+  });
+});
+
+describe('adiados de bloco pulado', () => {
+  it('não contam como "voltam às" e as subtarefas puladas são as do bloco', () => {
+    const blocos = [bloco({ id: 'a' }), bloco({ id: 'b', ordem: 2 })];
+    const subs = [sub('a', { id: 'a1' }), sub('b', { id: 'b1' })];
+    const e = virarDia(null, blocos, subs, config(), QUA);
+    const adiado = (id: string) => ({ subtarefaId: id, status: 'adiado' as const, origem: 'pontual' as const, adiadoAte: '2026-12-02T15:00:00.000Z' });
+    const estado = { ...e, itens: { a1: adiado('a1'), b1: adiado('b1') } };
+    const pulados = subtarefasPuladas(subs, new Set(['a']));
+    expect([...pulados]).toEqual(['a1']);
+    expect(proximosAdiados(estado, QUA, pulados)).toHaveLength(1);
+    expect(proximosAdiados(estado, QUA)).toHaveLength(2);
   });
 });
