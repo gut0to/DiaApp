@@ -63,6 +63,20 @@ export function aplicarLado(estado: EstadoDoDia, passo: Passo, lado: 'antes' | '
   return { ...estado, itens: { ...estado.itens, [item.subtarefaId]: item } };
 }
 
+/**
+ * Subtarefa ao desfazer/refazer: só os campos que um gesto muda voltam ao valor do passo.
+ * O resto (texto, bloco, ordem, rotina…) fica como está, para não apagar edições feitas depois.
+ */
+export function aplicarCamposDoGesto(atual: Subtarefa, doPasso: Subtarefa): Subtarefa {
+  return {
+    ...atual,
+    concluidaEm: doPasso.concluidaEm,
+    vistaEm: doPasso.vistaEm,
+    intervaloDias: doPasso.intervaloDias,
+    proximaRevisao: doPasso.proximaRevisao,
+  };
+}
+
 /** Efeitos que desfazem os efeitos do passo (ordem inversa). */
 export function efeitosInversos(efeitos: Efeito[], agora: Date): Efeito[] {
   const inv: Efeito[] = [];

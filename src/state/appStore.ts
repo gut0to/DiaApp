@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { aplicarGesto, desmarcarFeitoNaListaHoje, marcarFeitoNaListaHoje } from '@/domain/acoes';
 import type { Backup } from '@/domain/backup';
-import { aplicarLado, efeitosInversos, passoDoResultado, type Passo } from '@/domain/desfazer';
+import { aplicarCamposDoGesto, aplicarLado, efeitosInversos, passoDoResultado, type Passo } from '@/domain/desfazer';
 import { diaLogico } from '@/domain/dia';
 import { alternarPulo, puladosDoDia, subtarefasPuladas, type BlocosPulados } from '@/domain/fila';
 import { ultimoFeitoDoDia } from '@/domain/historico';
@@ -409,11 +409,12 @@ export const useApp = create<AppState>()((set, get) => {
     async aplicarPasso(passo, lado) {
       const now = agora();
       const estado = aplicarLado(get().estado, passo, lado);
-      const sub = passo[lado].subtarefa;
+      const atual = get().subtarefas.find((s) => s.id === passo[lado].subtarefa.id);
+      const sub = atual ? aplicarCamposDoGesto(atual, passo[lado].subtarefa) : null;
       const db = await obterDb();
       await db.withTransactionAsync(async () => {
         await estadoRepo.salvarItem(db, estado.dia, passo[lado].item);
-        if (get().subtarefas.some((s) => s.id === sub.id)) await subtarefasRepo.salvar(db, sub);
+        if (sub) await subtarefasRepo.salvar(db, sub);
         if (passo.evento) {
           if (lado === 'antes') await historicoRepo.apagar(db, passo.evento.id);
           else await historicoRepo.salvar(db, passo.evento);
@@ -422,7 +423,7 @@ export const useApp = create<AppState>()((set, get) => {
       const evento = passo.evento;
       const semEvento = get().eventosDoDia.filter((e) => e.id !== evento?.id);
       set({ estado, eventosDoDia: lado === 'depois' && evento ? [...semEvento, evento] : semEvento });
-      if (get().subtarefas.some((s) => s.id === sub.id)) trocarSubtarefa(sub);
+      if (sub) trocarSubtarefa(sub);
       const efeitos = lado === 'antes' ? efeitosInversos(passo.efeitos, now) : passo.efeitos;
       await executarEfeitos(efeitos, { estado, config: get().config, agora: now });
     },
