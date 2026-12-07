@@ -31,7 +31,7 @@ export async function gerarBackup(db: SQLiteDatabase, agora: Date): Promise<Back
   };
 }
 
-/** Gera o JSON e abre a folha de compartilhamento do iOS (salvar em Arquivos, AirDrop…). */
+/** Gera o JSON e abre o compartilhamento do celular (Arquivos, Google Drive, AirDrop…). */
 export async function exportarBackup(db: SQLiteDatabase, agora: Date): Promise<void> {
   const backup = await gerarBackup(db, agora);
   const nome = `desenrola-backup-${backup.exportadoEm.slice(0, 10)}.json`;

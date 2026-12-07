@@ -43,7 +43,7 @@ export async function temPermissao(): Promise<boolean> {
   }
 }
 
-/** Pede a permissão do iOS. Se negar, o app funciona igual, só sem avisos. */
+/** Pede a permissão de notificação (iOS e Android 13+). Se negar, o app funciona igual, só sem avisos. */
 export async function pedirPermissao(): Promise<boolean> {
   try {
     const atual = await Notifications.getPermissionsAsync();
