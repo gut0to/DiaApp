@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -66,6 +66,19 @@ export function SwipeCard({
   const passou = useSharedValue<Gesto | null>(null);
   const giro = useSharedValue(0);
   const [virado, setVirado] = useState(false);
+  const seguranca = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const desabilitadoRef = useRef(desabilitado);
+  useEffect(() => {
+    desabilitadoRef.current = desabilitado;
+  }, [desabilitado]);
+
+  // O card troca de key a cada decisão: ao desmontar, a rede de segurança não pode mais disparar.
+  useEffect(
+    () => () => {
+      if (seguranca.current) clearTimeout(seguranca.current);
+    },
+    [],
+  );
 
   function concluir(gesto: Gesto) {
     void Haptics.notificationAsync(
@@ -73,12 +86,19 @@ export function SwipeCard({
     );
     onDecidir(gesto);
     // Rede de segurança: se a decisão não trocar o card (falhou ou o mesmo card continua
-    // na frente), ele volta ao centro em vez de ficar preso fora da tela.
-    setTimeout(() => {
+    // na frente), ele volta ao centro em vez de ficar preso fora da tela. Enquanto a decisão
+    // ainda está gravando (`desabilitado`), espera mais um pouco antes de devolver.
+    if (seguranca.current) clearTimeout(seguranca.current);
+    const devolver = () => {
+      if (desabilitadoRef.current) {
+        seguranca.current = setTimeout(devolver, 300);
+        return;
+      }
       tx.set(withSpring(0));
       ty.set(withSpring(0));
       passou.set(null);
-    }, 700);
+    };
+    seguranca.current = setTimeout(devolver, 700);
   }
 
   function editar() {
