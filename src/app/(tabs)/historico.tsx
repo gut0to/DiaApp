@@ -134,5 +134,5 @@ const estilos = StyleSheet.create({
   cabecalhoDia: { flexDirection: 'row', alignItems: 'center', paddingVertical: espaco.l },
   contagem: { flexDirection: 'row', gap: espaco.l },
   numero: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  evento: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s, paddingVertical: 6 },
+  evento: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s, paddingVertical: 8 },
 });

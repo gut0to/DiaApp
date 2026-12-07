@@ -139,8 +139,8 @@ const estilos = StyleSheet.create({
   pilula: {
     flexDirection: 'row',
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 12,
   },
 });

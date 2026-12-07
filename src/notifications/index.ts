@@ -85,7 +85,7 @@ export async function agendarManha(config: Config): Promise<void> {
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: ID_MANHA,
-      content: { title: 'Bom dia!', body: 'Seus cards de hoje estão prontos.', data: { url: '/cards' } },
+      content: { title: 'Bom dia', body: 'Seus cards de hoje estão prontos.', data: { url: '/cards' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: hora, minute: minuto },
     });
   } catch {

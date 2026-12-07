@@ -67,7 +67,7 @@ export default function OnboardingTela() {
               {GESTOS.map(({ gesto, icone, rotulo, explicacao }) => (
                 <View key={gesto} style={[estilos.gesto, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
                   <Icone nome={icone} tamanho={22} cor={gesto === 'baixo' ? c.texto : c.acoes[gesto]} />
-                  <Texto peso="700" style={{ color: gesto === 'baixo' ? c.texto : c.acoes[gesto], marginTop: espaco.s }}>
+                  <Texto peso="600" style={{ color: gesto === 'baixo' ? c.texto : c.acoes[gesto], marginTop: espaco.s }}>
                     {rotulo}
                   </Texto>
                   <Texto variante="legenda" suave>
@@ -127,7 +127,7 @@ export default function OnboardingTela() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, paddingHorizontal: espaco.xl },
-  pontos: { flexDirection: 'row', gap: 6, marginBottom: espaco.xxl },
+  pontos: { flexDirection: 'row', gap: 8, marginBottom: espaco.xxl },
   ponto: { width: 8, height: 8, borderRadius: 4 },
   gestos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.m, marginTop: espaco.xxl },
   gesto: {

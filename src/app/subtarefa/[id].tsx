@@ -161,7 +161,7 @@ export default function EditarSubtarefaTela() {
             {!form.rotina ? (
               <LinhaSwitch
                 titulo="Marcar data"
-                descricao={mostrarData ? 'Só aparece a partir do dia escolhido.' : 'Desligado: aparece todo dia até resolver.'}
+                descricao={mostrarData ? 'Só aparece a partir do dia escolhido' : 'Desligado, aparece todo dia até resolver'}
                 valor={mostrarData}
                 onChange={(v) => {
                   setMarcarData(v);
@@ -172,7 +172,7 @@ export default function EditarSubtarefaTela() {
             {!form.rotina && mostrarData ? (
               <View style={{ marginHorizontal: -espaco.l, gap: espaco.s }}>
                 <Texto variante="legenda" suave peso="600" style={{ paddingHorizontal: espaco.l }}>
-                  APARECER A PARTIR DE
+                  Aparecer a partir de
                 </Texto>
                 <SeletorData valor={form.dataMarcada} hoje={hoje} onChange={(d) => mudar({ dataMarcada: d })} />
               </View>
@@ -183,7 +183,7 @@ export default function EditarSubtarefaTela() {
         {blocos.length > 1 ? (
           <View style={{ marginHorizontal: -espaco.l, gap: espaco.s }}>
             <Texto variante="legenda" suave peso="600" style={{ paddingHorizontal: espaco.l }}>
-              BLOCO
+              Bloco
             </Texto>
             <ScrollHorizontal
               horizontal
@@ -230,7 +230,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <View style={{ gap: espaco.s }}>
       <Texto variante="legenda" suave peso="600">
-        {rotulo.toUpperCase()}
+        {rotulo}
       </Texto>
       {children}
     </View>
@@ -272,8 +272,8 @@ const estilos = StyleSheet.create({
     minHeight: 48,
   },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: raio.m,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,

@@ -128,7 +128,7 @@ export default function ConfigTela() {
     <ScrollView
       style={{ flex: 1, backgroundColor: c.fundo }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-      <Secao titulo="HORÁRIOS">
+      <Secao titulo="Horários">
         <LinhaSecao
           titulo="Horário de acordar"
           valor={config.horarioAcordar}
@@ -165,7 +165,7 @@ export default function ConfigTela() {
         />
       </Secao>
 
-      <Secao titulo="PALAVRAS">
+      <Secao titulo="Palavras">
         <LinhaSecao
           titulo="Palavras novas por dia"
           ultima={false}
@@ -181,7 +181,7 @@ export default function ConfigTela() {
         <LinhaSecao titulo="Importar preset de palavras" onPress={() => void importarPreset()} cor={c.acoes.esquerda} ultima />
       </Secao>
 
-      <Secao titulo="BACKUP">
+      <Secao titulo="Backup">
         <LinhaSecao titulo="Exportar backup (JSON)" onPress={() => void exportar()} cor={c.acoes.esquerda} />
         <LinhaSecao titulo="Importar backup" onPress={() => void importar()} cor={c.acoes.esquerda} ultima />
       </Secao>
@@ -215,7 +215,7 @@ export default function ConfigTela() {
         </>
       ) : null}
 
-      <Secao titulo="SOBRE">
+      <Secao titulo="Sobre">
         <LinhaSecao titulo="Desenrola" valor={`versão ${versao}`} ultima />
       </Secao>
     </ScrollView>

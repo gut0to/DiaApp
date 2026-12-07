@@ -193,5 +193,5 @@ const estilos = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
   },
-  alca: { paddingHorizontal: 14, height: '100%', justifyContent: 'center' },
+  alca: { paddingHorizontal: 16, height: '100%', justifyContent: 'center' },
 });

@@ -209,7 +209,7 @@ function Frente({ card }: { card: CardDaFila }) {
   return (
     <CardConteudo>
       <View style={estilos.frenteTopo}>
-        <Texto variante="legenda" suave peso="700" style={{ letterSpacing: 0.6 }} numberOfLines={1}>
+        <Texto variante="legenda" suave peso="600" style={{ letterSpacing: 0.4 }} numberOfLines={1}>
           {card.bloco.nome.toUpperCase()}
         </Texto>
         {origem ? (
@@ -249,7 +249,7 @@ function Verso({ card }: { card: CardDaFila }) {
         {card.subtarefa.significado ?? 'Sem significado cadastrado.'}
       </Texto>
       {card.subtarefa.exemplo ? (
-        <Texto suave style={{ textAlign: 'center', marginTop: espaco.l, fontStyle: 'italic', lineHeight: 23 }}>
+        <Texto suave style={{ textAlign: 'center', marginTop: espaco.l, lineHeight: 24 }}>
           “{card.subtarefa.exemplo}”
         </Texto>
       ) : null}
@@ -305,7 +305,7 @@ const estilos = StyleSheet.create({
     gap: espaco.l,
     height: 44,
   },
-  sair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sair: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   palco: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: espaco.m },
   frenteTopo: {
     position: 'absolute',
@@ -317,7 +317,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     gap: espaco.s,
   },
-  chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: raio.s },
+  chip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: raio.s },
   dica: { position: 'absolute', bottom: 24, alignSelf: 'center' },
   historico: { flexDirection: 'row', justifyContent: 'center', gap: espaco.l },
   acoes: { flexDirection: 'row', gap: espaco.s, marginTop: espaco.s },

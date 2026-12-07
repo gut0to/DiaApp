@@ -22,5 +22,5 @@ export function FraseDoDia({ style }: { style?: StyleProp<ViewStyle> }) {
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s },
-  texto: { flex: 1, fontStyle: 'italic', lineHeight: 20 },
+  texto: { flex: 1, lineHeight: 20 },
 });

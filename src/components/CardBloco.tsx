@@ -45,7 +45,7 @@ export function CardGrade({
         {extra}
       </View>
       <View>
-        <Texto peso="700" numberOfLines={2} style={{ fontSize: 17, letterSpacing: 0.2, lineHeight: 22 }}>
+        <Texto peso="600" numberOfLines={2} style={{ fontSize: 17, letterSpacing: 0.4, lineHeight: 24 }}>
           {titulo.toLocaleUpperCase('pt-BR')}
         </Texto>
         {sub ? (

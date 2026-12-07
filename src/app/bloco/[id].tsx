@@ -150,7 +150,7 @@ export default function EditarBlocoTela() {
             style={({ pressed }) => [estilos.aparencia, { backgroundColor: c.superficie, opacity: pressed ? 0.7 : 1, ...sombraCard(c) }]}>
             <Icone nome={iconeDoBloco(bloco.icone)} tamanho={28} cor={corDoBloco(bloco.cor, esquema)} />
             <View style={{ flex: 1 }}>
-              <Texto peso="700" numberOfLines={1}>
+              <Texto peso="600" numberOfLines={1}>
                 {bloco.nome.toLocaleUpperCase('pt-BR')}
               </Texto>
               <Texto variante="legenda" suave>
@@ -167,7 +167,7 @@ export default function EditarBlocoTela() {
               style={({ pressed }) => [estilos.pulado, { backgroundColor: c.superficieAlta, opacity: pressed ? 0.7 : 1 }]}>
               <Icone nome="calendar.badge.clock" tamanho={16} cor={c.textoSuave} />
               <Texto variante="pequeno" suave style={{ flex: 1 }}>
-                Pulado hoje: volta amanhã.
+                Pulado hoje, volta amanhã
               </Texto>
               <Texto variante="pequeno" peso="600">
                 Voltar pra hoje
@@ -180,7 +180,7 @@ export default function EditarBlocoTela() {
                 <View style={{ flex: 1 }}>
                   <Texto peso="600">Escolher dias</Texto>
                   <Texto variante="legenda" suave>
-                    {mostrarDias ? 'Só aparece nos dias marcados.' : 'Desligado: aparece todo dia.'}
+                    {mostrarDias ? 'Só aparece nos dias marcados' : 'Desligado, aparece todo dia'}
                   </Texto>
                 </View>
                 <Switch value={mostrarDias} onValueChange={alternarDias} trackColor={{ true: c.acoes.direita }} />
@@ -319,7 +319,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: raio.s,
   },
   adicionar: {

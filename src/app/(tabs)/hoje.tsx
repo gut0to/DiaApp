@@ -88,7 +88,7 @@ export default function HojeTela() {
             <View key={g.bloco.id} style={[estilos.grupo, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
               <View style={estilos.tituloGrupo}>
                 <Icone nome={iconeDoBloco(g.bloco.icone)} tamanho={18} cor={corDoBloco(g.bloco.cor, esquema)} />
-                <Texto variante="pequeno" peso="700" style={{ letterSpacing: 0.3 }}>
+                <Texto variante="pequeno" peso="600" style={{ letterSpacing: 0.4 }}>
                   {g.bloco.nome.toLocaleUpperCase('pt-BR')}
                 </Texto>
               </View>
