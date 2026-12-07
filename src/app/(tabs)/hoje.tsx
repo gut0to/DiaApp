@@ -7,18 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FraseDoDia } from '@/components/FraseDoDia';
 import { Botao, Cabecalho, Icone, Texto, Vazio } from '@/components/ui';
-import type { Bloco, Subtarefa } from '@/domain/types';
+import { listaDinamico } from '@/domain/dinamico';
+import type { Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
 import { useAgora } from '@/state/relogio';
 import { useFila } from '@/state/selecoes';
 import { espaco, raio, sombraCard, useCores } from '@/theme';
 import { corDoBloco, iconeDoBloco } from '@/theme/icones';
 import { plural } from '@/util/formato';
-
-interface Grupo {
-  bloco: Bloco;
-  itens: { sub: Subtarefa; feito: boolean }[];
-}
 
 export default function HojeTela() {
   const c = useCores();
@@ -32,33 +28,10 @@ export default function HojeTela() {
   const subtarefas = useApp((s) => s.subtarefas);
   const eventosDoDia = useApp((s) => s.eventosDoDia);
 
-  const { pendentes, grupos } = useMemo(() => {
-    const foramPraHoje = new Set(eventosDoDia.filter((e) => e.acao === 'hoje').map((e) => e.subtarefaId));
-    const subPorId = new Map(subtarefas.map((s) => [s.id, s]));
-    const porBloco = new Map<string, Grupo['itens']>();
-    let pendentes = 0;
-    for (const item of Object.values(estado.itens)) {
-      const emHoje = item.status === 'hoje';
-      const feitoDeHoje = item.status === 'feito' && foramPraHoje.has(item.subtarefaId);
-      if (!emHoje && !feitoDeHoje) continue;
-      const sub = subPorId.get(item.subtarefaId);
-      if (!sub) continue;
-      if (emHoje) pendentes++;
-      const lista = porBloco.get(sub.blocoId) ?? [];
-      lista.push({ sub, feito: feitoDeHoje });
-      porBloco.set(sub.blocoId, lista);
-    }
-    const grupos: Grupo[] = [...blocos]
-      .sort((a, b) => a.ordem - b.ordem)
-      .filter((b) => porBloco.has(b.id))
-      .map((bloco) => ({
-        bloco,
-        itens: (porBloco.get(bloco.id) ?? []).sort(
-          (a, b) => Number(a.feito) - Number(b.feito) || a.sub.ordem - b.sub.ordem,
-        ),
-      }));
-    return { pendentes, grupos };
-  }, [estado, blocos, subtarefas, eventosDoDia]);
+  const { pendentes, grupos } = useMemo(
+    () => listaDinamico(estado, blocos, subtarefas, eventosDoDia),
+    [estado, blocos, subtarefas, eventosDoDia],
+  );
 
   function alternar(sub: Subtarefa, feito: boolean) {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
