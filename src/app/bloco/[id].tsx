@@ -81,11 +81,12 @@ export default function EditarBlocoTela() {
       { rotulo: 'Renomear' },
       { rotulo: 'Mudar tipo do bloco' },
       ...(b.tipo === 'aprendizado' ? [{ rotulo: 'Importar preset de palavras' }] : []),
-      { rotulo: puladoHoje ? 'Voltar pra hoje' : 'Pular bloco hoje' },
+      // Frases nunca viram card: não há o que pular.
+      ...(b.tipo === 'frase' ? [] : [{ rotulo: puladoHoje ? 'Voltar pra hoje' : 'Pular bloco hoje' }]),
       { rotulo: 'Apagar bloco', destrutiva: true },
     ];
     const iApagar = opcoes.length - 1;
-    const iPular = opcoes.length - 2;
+    const iPular = b.tipo === 'frase' ? -1 : opcoes.length - 2;
     const i = await escolherOpcao(opcoes);
     if (i === null) return;
     if (i === iPular) {
