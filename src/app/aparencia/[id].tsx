@@ -50,7 +50,7 @@ export default function AparenciaTela() {
         </View>
 
         <Texto variante="legenda" suave peso="600" style={estilos.rotulo}>
-          COR
+          Cor
         </Texto>
         <View style={estilos.cores}>
           {(Object.keys(CORES_BLOCO) as CorBloco[]).map((chave) => {
@@ -70,7 +70,7 @@ export default function AparenciaTela() {
         </View>
 
         <Texto variante="legenda" suave peso="600" style={estilos.rotulo}>
-          ÍCONE
+          Ícone
         </Texto>
         <View style={estilos.icones}>
           {ICONES_BLOCO.map((nome) => {

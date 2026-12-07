@@ -12,8 +12,9 @@ interface LinhaSubtarefa {
   concluida_em: string | null;
   significado: string | null;
   exemplo: string | null;
-  aprendida: number;
   vista_em: string | null;
+  intervalo_dias: number;
+  proxima_revisao: string | null;
   criado_em: string;
 }
 
@@ -27,8 +28,9 @@ const daLinha = (l: LinhaSubtarefa): Subtarefa => ({
   concluidaEm: l.concluida_em,
   significado: l.significado,
   exemplo: l.exemplo,
-  aprendida: l.aprendida === 1,
   vistaEm: l.vista_em,
+  intervaloDias: l.intervalo_dias,
+  proximaRevisao: l.proxima_revisao,
   criadoEm: l.criado_em,
 });
 
@@ -41,12 +43,13 @@ export const subtarefasRepo = {
   async salvar(db: SQLiteDatabase, s: Subtarefa): Promise<void> {
     await db.runAsync(
       `INSERT INTO subtarefas (id, bloco_id, texto, ordem, rotina, data_marcada, concluida_em,
-         significado, exemplo, aprendida, vista_em, criado_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         significado, exemplo, vista_em, intervalo_dias, proxima_revisao, criado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET bloco_id = excluded.bloco_id, texto = excluded.texto,
          ordem = excluded.ordem, rotina = excluded.rotina, data_marcada = excluded.data_marcada,
          concluida_em = excluded.concluida_em, significado = excluded.significado,
-         exemplo = excluded.exemplo, aprendida = excluded.aprendida, vista_em = excluded.vista_em`,
+         exemplo = excluded.exemplo, vista_em = excluded.vista_em,
+         intervalo_dias = excluded.intervalo_dias, proxima_revisao = excluded.proxima_revisao`,
       [
         s.id,
         s.blocoId,
@@ -57,8 +60,9 @@ export const subtarefasRepo = {
         s.concluidaEm,
         s.significado,
         s.exemplo,
-        s.aprendida ? 1 : 0,
         s.vistaEm,
+        s.intervaloDias,
+        s.proximaRevisao,
         s.criadoEm,
       ],
     );

@@ -29,7 +29,7 @@ export function Texto({
   const base: TextStyle = {
     color: fraco ? c.textoFraco : suave ? c.textoSuave : c.texto,
     fontSize: fonte[variante],
-    fontWeight: peso ?? (variante === 'titulo' ? '700' : variante === 'subtitulo' ? '600' : '400'),
+    fontWeight: peso ?? (variante === 'titulo' || variante === 'subtitulo' ? '600' : '400'),
     letterSpacing: variante === 'titulo' ? -0.4 : 0,
   };
   return <Text {...rest} style={[base, style]} />;
@@ -203,12 +203,12 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: espaco.s,
     paddingHorizontal: espaco.l,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderRadius: raio.m,
     borderCurve: 'continuous',
   },
-  botaoCompacto: { paddingHorizontal: espaco.m, paddingVertical: 9, borderRadius: raio.s },
-  botaoIcone: { padding: 6, alignItems: 'center', justifyContent: 'center' },
+  botaoCompacto: { paddingHorizontal: espaco.m, paddingVertical: 8, borderRadius: raio.s },
+  botaoIcone: { padding: 8, alignItems: 'center', justifyContent: 'center' },
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'flex-end',

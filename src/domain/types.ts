@@ -4,7 +4,8 @@ export type DiaISO = string;
 /** Instante absoluto: `new Date().toISOString()`. */
 export type InstanteISO = string;
 
-export type TipoBloco = 'tarefa' | 'aprendizado';
+/** tarefa: vira card. aprendizado: palavras com repetição espaçada. frase: frase do dia (nunca vira card). */
+export type TipoBloco = 'tarefa' | 'aprendizado' | 'frase';
 
 export interface Bloco {
   id: Id;
@@ -18,12 +19,18 @@ export interface Bloco {
   icone: string;
   /** Chave da cor do ícone (catálogo em src/theme/icones.ts). */
   cor: string;
+  /** Subtarefas novas já nascem com rotina = sim (ex.: bloco Rotina). */
+  rotinaPadrao: boolean;
+  /** A data da subtarefa aparece ligada por padrão (ex.: bloco Agenda). */
+  dataPadrao: boolean;
   criadoEm: InstanteISO;
 }
 
 /** Ícone e cor padrão de um bloco novo (ou vindo de backup antigo). */
 export function aparenciaPadrao(tipo: TipoBloco): { icone: string; cor: string } {
-  return tipo === 'aprendizado' ? { icone: 'book.closed', cor: 'azul' } : { icone: 'tag', cor: 'verde' };
+  if (tipo === 'aprendizado') return { icone: 'book.closed', cor: 'azul' };
+  if (tipo === 'frase') return { icone: 'quote.bubble', cor: 'amarelo' };
+  return { icone: 'tag', cor: 'verde' };
 }
 
 export interface Subtarefa {
@@ -41,15 +48,19 @@ export interface Subtarefa {
   concluidaEm: InstanteISO | null;
   significado: string | null;
   exemplo: string | null;
-  /** "Já aprendi": vai para o fim da rotação. */
-  aprendida: boolean;
+  /** Palavra: último dia em que foi respondida. */
   vistaEm: InstanteISO | null;
+  /** Palavra: intervalo atual da repetição espaçada, em dias (0 = nunca vista). */
+  intervaloDias: number;
+  /** Palavra: dia em que volta para revisão (null = nova, nunca vista). */
+  proximaRevisao: DiaISO | null;
   criadoEm: InstanteISO;
 }
 
 export type StatusDoDia = 'pendente' | 'hoje' | 'adiado' | 'feito' | 'naoHoje';
 
-export type Origem = 'rotina' | 'sobra' | 'pontual' | 'naoHojeOntem' | 'aprendizado';
+/** `aprendizado` = palavra nova do dia; `revisao` = palavra que venceu hoje. */
+export type Origem = 'rotina' | 'sobra' | 'pontual' | 'naoHojeOntem' | 'aprendizado' | 'revisao';
 
 export interface ItemDoDia {
   subtarefaId: Id;
@@ -63,7 +74,17 @@ export interface EstadoDoDia {
   itens: Record<Id, ItemDoDia>;
 }
 
-export type AcaoHistorico = 'feito' | 'hoje' | 'adiado' | 'naoHoje' | 'visto' | 'aprendida';
+/** `visto` e `aprendida` só existem em históricos antigos (antes de Fácil/Médio/Difícil). */
+export type AcaoHistorico =
+  | 'feito'
+  | 'hoje'
+  | 'adiado'
+  | 'naoHoje'
+  | 'facil'
+  | 'medio'
+  | 'dificil'
+  | 'visto'
+  | 'aprendida';
 
 export interface EventoHistorico {
   id: Id;
@@ -78,10 +99,13 @@ export interface EventoHistorico {
 export interface Config {
   /** 'HH:mm' */
   horarioAcordar: string;
+  /** Palavras NOVAS por dia (as revisões vencidas entram todas). */
   palavrasPorDia: number;
   /** 'HH:mm' */
   horarioFimDaTarde: string;
   onboardingConcluido: boolean;
+  /** Os blocos iniciais já foram criados (uma vez só; apagar um não o recria). */
+  blocosSemeados: boolean;
 }
 
 export type Gesto = 'cima' | 'esquerda' | 'direita' | 'baixo';
@@ -100,4 +124,10 @@ export const CONFIG_PADRAO: Config = {
   palavrasPorDia: 5,
   horarioFimDaTarde: '18:00',
   onboardingConcluido: false,
+  blocosSemeados: false,
 };
+
+/** Item do dia que é palavra (nova ou revisão). */
+export function ehPalavra(origem: Origem): boolean {
+  return origem === 'aprendizado' || origem === 'revisao';
+}

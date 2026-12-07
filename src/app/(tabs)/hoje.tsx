@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-n
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FraseDoDia } from '@/components/FraseDoDia';
 import { Botao, Cabecalho, Icone, Texto, Vazio } from '@/components/ui';
 import type { Bloco, Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
@@ -70,9 +71,10 @@ export default function HojeTela() {
       style={{ flex: 1, backgroundColor: c.fundo }}
       contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 100 }}>
       <Cabecalho
-        titulo="Hoje"
+        titulo="Dinâmico"
         sub={pendentes > 0 ? `${plural(pendentes, 'coisa tem', 'coisas têm')} que sair hoje` : 'tem que sair hoje'}
       />
+      <FraseDoDia style={{ paddingHorizontal: espaco.l, marginBottom: espaco.m }} />
 
       {grupos.length === 0 ? (
         <Vazio titulo="Nada pendente pra hoje." texto="Nos cards, jogue pra cima o que tem que sair hoje.">
@@ -86,7 +88,7 @@ export default function HojeTela() {
             <View key={g.bloco.id} style={[estilos.grupo, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
               <View style={estilos.tituloGrupo}>
                 <Icone nome={iconeDoBloco(g.bloco.icone)} tamanho={18} cor={corDoBloco(g.bloco.cor, esquema)} />
-                <Texto variante="pequeno" peso="700" style={{ letterSpacing: 0.3 }}>
+                <Texto variante="pequeno" peso="600" style={{ letterSpacing: 0.4 }}>
                   {g.bloco.nome.toLocaleUpperCase('pt-BR')}
                 </Texto>
               </View>

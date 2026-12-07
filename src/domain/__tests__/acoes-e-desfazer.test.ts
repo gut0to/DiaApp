@@ -74,20 +74,25 @@ describe('gestos: bloco de tarefa', () => {
 });
 
 describe('gestos: palavra (aprendizado)', () => {
-  it('direita = vi hoje (atualiza vistaEm)', () => {
+  it('direita = fácil (intervalo mínimo de 4 dias)', () => {
     const { b, s, estado } = cenario({}, 'aprendizado');
     const r = aplicarGesto({ estado, subtarefa: s, bloco: b, gesto: 'direita', agora: AGORA, eventoId: 'e' });
-    expect(r.evento?.acao).toBe('visto');
+    expect(r.evento?.acao).toBe('facil');
     expect(r.subtarefa.vistaEm).toBe(AGORA.toISOString());
-    expect(r.subtarefa.aprendida).toBe(false);
+    expect(r.subtarefa.intervaloDias).toBe(4);
+    expect(r.estado.itens.x.status).toBe('feito');
   });
 
-  it('cima = já aprendi (fim da rotação)', () => {
+  it('cima = médio, esquerda = difícil (volta amanhã, sem adiar 2 h)', () => {
     const { b, s, estado } = cenario({}, 'aprendizado');
-    const r = aplicarGesto({ estado, subtarefa: s, bloco: b, gesto: 'cima', agora: AGORA, eventoId: 'e' });
-    expect(r.evento?.acao).toBe('aprendida');
-    expect(r.subtarefa.aprendida).toBe(true);
-    expect(r.estado.itens.x.status).toBe('feito');
+    const medio = aplicarGesto({ estado, subtarefa: s, bloco: b, gesto: 'cima', agora: AGORA, eventoId: 'e' });
+    expect(medio.evento?.acao).toBe('medio');
+    expect(medio.subtarefa.intervaloDias).toBe(2);
+    const dificil = aplicarGesto({ estado, subtarefa: s, bloco: b, gesto: 'esquerda', agora: AGORA, eventoId: 'e' });
+    expect(dificil.evento?.acao).toBe('dificil');
+    expect(dificil.subtarefa.intervaloDias).toBe(1);
+    expect(dificil.estado.itens.x.status).toBe('feito');
+    expect(dificil.efeitos.some((e) => e.tipo === 'agendarAdiado')).toBe(false);
   });
 });
 

@@ -12,9 +12,12 @@ import { diaLongo, hora } from '@/util/formato';
 
 const ACAO: Record<AcaoHistorico, { rotulo: string; icone: NomeIcone; cor: (c: Cores) => string }> = {
   feito: { rotulo: 'feito', icone: 'checkmark', cor: (c) => c.acoes.direita },
-  hoje: { rotulo: 'pra Hoje', icone: 'arrow.up', cor: (c) => c.acoes.cima },
+  hoje: { rotulo: 'pro Dinâmico', icone: 'arrow.up', cor: (c) => c.acoes.cima },
   adiado: { rotulo: 'adiado', icone: 'clock', cor: (c) => c.acoes.esquerda },
   naoHoje: { rotulo: 'não hoje', icone: 'arrow.down', cor: (c) => c.acoes.baixo },
+  facil: { rotulo: 'fácil', icone: 'hand.thumbsup', cor: (c) => c.acoes.direita },
+  medio: { rotulo: 'médio', icone: 'equal.circle', cor: (c) => c.acoes.cima },
+  dificil: { rotulo: 'difícil', icone: 'exclamationmark.circle', cor: (c) => c.acoes.esquerda },
   visto: { rotulo: 'vi hoje', icone: 'book', cor: (c) => c.acoes.direita },
   aprendida: { rotulo: 'já aprendi', icone: 'graduationcap', cor: (c) => c.acoes.cima },
 };
@@ -131,5 +134,5 @@ const estilos = StyleSheet.create({
   cabecalhoDia: { flexDirection: 'row', alignItems: 'center', paddingVertical: espaco.l },
   contagem: { flexDirection: 'row', gap: espaco.l },
   numero: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  evento: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s, paddingVertical: 6 },
+  evento: { flexDirection: 'row', alignItems: 'flex-start', gap: espaco.s, paddingVertical: 8 },
 });

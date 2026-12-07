@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FraseDoDia } from '@/components/FraseDoDia';
 import { CardConteudo, SwipeCard, type SwipeCardRef } from '@/components/SwipeCard';
 import { Botao, Icone, Texto, type NomeIcone } from '@/components/ui';
 import { rotuloDoGesto } from '@/domain/acoes';
@@ -54,6 +55,16 @@ export default function CardsTela() {
     useCards.getState().pularBloco(ids);
   }
 
+  /** Tira o bloco inteiro de hoje (amanhã ele volta normal). Dá para desfazer no menu do bloco. */
+  function pularBlocoHoje() {
+    if (!atual) return;
+    const bloco = atual.bloco;
+    Alert.alert(`Pular “${bloco.nome}” hoje?`, 'Tudo deste bloco sai de hoje e volta amanhã. Dá para desfazer no menu do bloco.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Pular hoje', onPress: () => void useApp.getState().pularBlocoHoje(bloco.id, true) },
+    ]);
+  }
+
   function editar() {
     if (!atual) return;
     useCards.getState().trazerParaFrente(atual.subtarefa.id);
@@ -77,6 +88,7 @@ export default function CardsTela() {
           </Texto>
         ) : null}
       </View>
+      <FraseDoDia style={{ marginTop: espaco.s }} />
 
       <View style={estilos.palco}>
         {atual ? (
@@ -148,15 +160,24 @@ export default function CardsTela() {
               </Pressable>
             ))}
           </View>
-          <Botao
-            titulo="Próximo bloco"
-            icone="forward.end"
-            variante="fantasma"
-            compacto
-            disabled={!temOutroBloco}
-            onPress={proximoBloco}
-            style={{ alignSelf: 'center', marginTop: espaco.xs }}
-          />
+          <View style={[estilos.historico, { marginTop: espaco.xs }]}>
+            <Botao
+              titulo="Próximo bloco"
+              icone="forward.end"
+              variante="fantasma"
+              compacto
+              disabled={!temOutroBloco || ocupado}
+              onPress={proximoBloco}
+            />
+            <Botao
+              titulo="Pular bloco hoje"
+              icone="calendar.badge.clock"
+              variante="fantasma"
+              compacto
+              disabled={ocupado}
+              onPress={pularBlocoHoje}
+            />
+          </View>
         </>
       ) : null}
     </View>
@@ -173,7 +194,9 @@ function rotuloOrigem(card: CardDaFila): string | null {
     case 'naoHojeOntem':
       return 'ficou de ontem';
     case 'aprendizado':
-      return card.subtarefa.aprendida ? 'palavra · revisão' : 'palavra do dia';
+      return 'palavra nova';
+    case 'revisao':
+      return 'palavra · revisão';
     default:
       return null;
   }
@@ -186,7 +209,7 @@ function Frente({ card }: { card: CardDaFila }) {
   return (
     <CardConteudo>
       <View style={estilos.frenteTopo}>
-        <Texto variante="legenda" suave peso="700" style={{ letterSpacing: 0.6 }} numberOfLines={1}>
+        <Texto variante="legenda" suave peso="600" style={{ letterSpacing: 0.4 }} numberOfLines={1}>
           {card.bloco.nome.toUpperCase()}
         </Texto>
         {origem ? (
@@ -226,7 +249,7 @@ function Verso({ card }: { card: CardDaFila }) {
         {card.subtarefa.significado ?? 'Sem significado cadastrado.'}
       </Texto>
       {card.subtarefa.exemplo ? (
-        <Texto suave style={{ textAlign: 'center', marginTop: espaco.l, fontStyle: 'italic', lineHeight: 23 }}>
+        <Texto suave style={{ textAlign: 'center', marginTop: espaco.l, lineHeight: 24 }}>
           “{card.subtarefa.exemplo}”
         </Texto>
       ) : null}
@@ -266,7 +289,7 @@ function Fim({
       ) : null}
       <View style={{ gap: espaco.s, marginTop: espaco.xl, alignSelf: 'stretch' }}>
         {pulados > 0 ? <Botao titulo="Ver os pulados" icone="arrow.counterclockwise" onPress={onRecomecar} /> : null}
-        <Botao titulo="Ver lista Hoje" icone="sun.max" variante={pulados > 0 ? 'secundario' : 'primario'} onPress={onHoje} />
+        <Botao titulo="Ver Dinâmico" icone="sun.max" variante={pulados > 0 ? 'secundario' : 'primario'} onPress={onHoje} />
         <Botao titulo="Sair" variante="fantasma" onPress={onSair} />
       </View>
     </Animated.View>
@@ -282,7 +305,7 @@ const estilos = StyleSheet.create({
     gap: espaco.l,
     height: 44,
   },
-  sair: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sair: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   palco: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: espaco.m },
   frenteTopo: {
     position: 'absolute',
@@ -294,7 +317,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     gap: espaco.s,
   },
-  chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: raio.s },
+  chip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: raio.s },
   dica: { position: 'absolute', bottom: 24, alignSelf: 'center' },
   historico: { flexDirection: 'row', justifyContent: 'center', gap: espaco.l },
   acoes: { flexDirection: 'row', gap: espaco.s, marginTop: espaco.s },

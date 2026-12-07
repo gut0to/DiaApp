@@ -26,6 +26,9 @@ export const ICONES_BLOCO = [
   'calendar',
   'checklist',
   'lightbulb',
+  'map',
+  'quote.bubble',
+  'flame',
 ] as const satisfies readonly SFSymbol[];
 
 export type IconeBloco = (typeof ICONES_BLOCO)[number];

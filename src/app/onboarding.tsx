@@ -67,7 +67,7 @@ export default function OnboardingTela() {
               {GESTOS.map(({ gesto, icone, rotulo, explicacao }) => (
                 <View key={gesto} style={[estilos.gesto, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
                   <Icone nome={icone} tamanho={22} cor={gesto === 'baixo' ? c.texto : c.acoes[gesto]} />
-                  <Texto peso="700" style={{ color: gesto === 'baixo' ? c.texto : c.acoes[gesto], marginTop: espaco.s }}>
+                  <Texto peso="600" style={{ color: gesto === 'baixo' ? c.texto : c.acoes[gesto], marginTop: espaco.s }}>
                     {rotulo}
                   </Texto>
                   <Texto variante="legenda" suave>
@@ -95,7 +95,7 @@ export default function OnboardingTela() {
             <Texto variante="titulo">Avisos na hora certa</Texto>
             <Texto suave style={{ marginTop: espaco.s, lineHeight: 23 }}>
               O app usa notificações só para três coisas: bom dia no seu horário, quando um item adiado volta e, no fim
-              da tarde, se ainda sobrou algo em Hoje. Sem permissão, tudo funciona igual, só sem avisos.
+              da tarde, se ainda sobrou algo no Dinâmico. Sem permissão, tudo funciona igual, só sem avisos.
             </Texto>
             <View style={[estilos.exemplo, { backgroundColor: c.superficie, ...sombraCard(c) }]}>
               <View style={{ flex: 1 }}>
@@ -127,7 +127,7 @@ export default function OnboardingTela() {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, paddingHorizontal: espaco.xl },
-  pontos: { flexDirection: 'row', gap: 6, marginBottom: espaco.xxl },
+  pontos: { flexDirection: 'row', gap: 8, marginBottom: espaco.xxl },
   ponto: { width: 8, height: 8, borderRadius: 4 },
   gestos: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.m, marginTop: espaco.xxl },
   gesto: {

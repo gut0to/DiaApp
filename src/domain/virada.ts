@@ -1,6 +1,6 @@
 import { escolherPalavras } from './aprendizado';
 import { blocoAtivoEm, diaDaSemana, diaLogico } from './dia';
-import type { Bloco, Config, DiaISO, EstadoDoDia, Id, ItemDoDia, Origem, Subtarefa } from './types';
+import { ehPalavra, type Bloco, type Config, type DiaISO, type EstadoDoDia, type Id, type ItemDoDia, type Origem, type Subtarefa } from './types';
 
 function pendente(subtarefaId: Id, origem: Origem): ItemDoDia {
   return { subtarefaId, status: 'pendente', origem, adiadoAte: null };
@@ -81,11 +81,11 @@ export function virarDia(
     }
   }
 
-  // 3. Palavras do dia.
+  // 3. Palavras do dia: todas as revisões vencidas + até N novas.
   const blocosAprendizado = blocos.filter((b) => b.tipo === 'aprendizado' && blocoAtivoEm(b, dow));
-  for (const id of escolherPalavras(blocosAprendizado, subtarefas, config.palavrasPorDia)) {
-    itens[id] = pendente(id, 'aprendizado');
-  }
+  const palavras = escolherPalavras(blocosAprendizado, subtarefas, hoje, config.palavrasPorDia);
+  for (const id of palavras.revisoes) itens[id] = pendente(id, 'revisao');
+  for (const id of palavras.novas) itens[id] = pendente(id, 'aprendizado');
 
   return { dia: hoje, itens };
 }
@@ -112,14 +112,15 @@ export function reconciliarDia(
     const sub = subPorId.get(item.subtarefaId);
     const bloco = sub ? blocoPorId.get(sub.blocoId) : undefined;
     if (!sub || !bloco) continue; // apagada: sai do dia (histórico fica)
+    if (bloco.tipo === 'frase') continue; // frases nunca viram card
 
     if (bloco.tipo === 'aprendizado') {
-      if (item.origem === 'aprendizado') itens[sub.id] = item;
+      if (ehPalavra(item.origem)) itens[sub.id] = item;
       else if (item.status !== 'pendente') itens[sub.id] = { ...item, origem: 'aprendizado' };
       continue;
     }
 
-    if (item.origem === 'aprendizado') {
+    if (ehPalavra(item.origem)) {
       // Bloco virou de tarefa: reentra pela regra normal abaixo.
       if (item.status !== 'pendente') itens[sub.id] = { ...item, origem: 'pontual' };
       continue;
@@ -152,18 +153,13 @@ export function reconciliarDia(
     if (origem) itens[sub.id] = pendente(sub.id, origem);
   }
 
-  // Completa as palavras do dia até o limite configurado.
-  const palavrasNoDia = Object.values(itens).filter((i) => i.origem === 'aprendizado');
-  const faltam = config.palavrasPorDia - palavrasNoDia.length;
-  if (faltam > 0) {
-    const blocosAprendizado = blocos.filter(
-      (b) => b.tipo === 'aprendizado' && blocoAtivoEm(b, dow),
-    );
-    const ja = new Set(Object.keys(itens));
-    for (const id of escolherPalavras(blocosAprendizado, subtarefas, faltam, ja)) {
-      itens[id] = pendente(id, 'aprendizado');
-    }
-  }
+  // Completa as palavras do dia: revisões vencidas que faltam + novas até o limite.
+  const novasNoDia = Object.values(itens).filter((i) => i.origem === 'aprendizado').length;
+  const blocosAprendizado = blocos.filter((b) => b.tipo === 'aprendizado' && blocoAtivoEm(b, dow));
+  const ja = new Set(Object.keys(itens));
+  const palavras = escolherPalavras(blocosAprendizado, subtarefas, hoje, config.palavrasPorDia - novasNoDia, ja);
+  for (const id of palavras.revisoes) itens[id] = pendente(id, 'revisao');
+  for (const id of palavras.novas) itens[id] = pendente(id, 'aprendizado');
 
   return { dia: hoje, itens };
 }

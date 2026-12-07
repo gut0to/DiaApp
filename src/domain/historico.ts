@@ -19,7 +19,7 @@ export function contarDia(eventos: readonly EventoHistorico[]): ContagemDoDia {
     if (e.acao === 'feito') c.feitos++;
     else if (e.acao === 'adiado') c.adiados++;
     else if (e.acao === 'naoHoje') c.naoHoje++;
-    else if (e.acao === 'visto' || e.acao === 'aprendida') c.palavras++;
+    else if (['facil', 'medio', 'dificil', 'visto', 'aprendida'].includes(e.acao)) c.palavras++;
   }
   return c;
 }

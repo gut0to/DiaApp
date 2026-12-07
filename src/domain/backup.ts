@@ -1,3 +1,4 @@
+import { somarDias } from './dia';
 import {
   aparenciaPadrao,
   type AcaoHistorico,
@@ -12,7 +13,8 @@ import {
 } from './types';
 
 export const BACKUP_APP = 'desenrola';
-export const BACKUP_VERSAO = 1;
+/** v2: tipo frase, rotina/data padrão do bloco, repetição espaçada. Importa v1 também. */
+export const BACKUP_VERSAO = 2;
 
 export interface Backup {
   app: string;
@@ -36,26 +38,35 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 
 const STATUS: readonly StatusDoDia[] = ['pendente', 'hoje', 'adiado', 'feito', 'naoHoje'];
-const ORIGENS: readonly Origem[] = ['rotina', 'sobra', 'pontual', 'naoHojeOntem', 'aprendizado'];
-const ACOES: readonly AcaoHistorico[] = ['feito', 'hoje', 'adiado', 'naoHoje', 'visto', 'aprendida'];
+const ORIGENS: readonly Origem[] = ['rotina', 'sobra', 'pontual', 'naoHojeOntem', 'aprendizado', 'revisao'];
+const ACOES: readonly AcaoHistorico[] = ['feito', 'hoje', 'adiado', 'naoHoje', 'facil', 'medio', 'dificil', 'visto', 'aprendida'];
 
-/** Ícone e cor são opcionais no arquivo (backups anteriores não tinham). */
-function validarBloco(v: unknown): v is Omit<Bloco, 'icone' | 'cor'> & Partial<Pick<Bloco, 'icone' | 'cor'>> {
+type CamposNovosBloco = 'icone' | 'cor' | 'rotinaPadrao' | 'dataPadrao';
+type BlocoDoArquivo = Omit<Bloco, CamposNovosBloco> & Partial<Pick<Bloco, CamposNovosBloco>>;
+
+/** Ícone, cor e padrões são opcionais no arquivo (backups anteriores não tinham). */
+function validarBloco(v: unknown): v is BlocoDoArquivo {
   return (
     isObj(v) &&
     isStr(v.id) &&
     isStr(v.nome) &&
-    (v.tipo === 'tarefa' || v.tipo === 'aprendizado') &&
+    (v.tipo === 'tarefa' || v.tipo === 'aprendizado' || v.tipo === 'frase') &&
     isNum(v.ordem) &&
     Array.isArray(v.diasSemana) &&
     v.diasSemana.every((d) => isNum(d) && d >= 0 && d <= 6) &&
     (v.icone === undefined || isStr(v.icone)) &&
     (v.cor === undefined || isStr(v.cor)) &&
+    (v.rotinaPadrao === undefined || isBool(v.rotinaPadrao)) &&
+    (v.dataPadrao === undefined || isBool(v.dataPadrao)) &&
     isStr(v.criadoEm)
   );
 }
 
-function validarSubtarefa(v: unknown): v is Subtarefa {
+type SubtarefaDoArquivo = Omit<Subtarefa, 'intervaloDias' | 'proximaRevisao'> &
+  Partial<Pick<Subtarefa, 'intervaloDias' | 'proximaRevisao'>> & { aprendida?: boolean };
+
+/** Backup v1 tinha `aprendida` e não tinha a repetição espaçada. */
+function validarSubtarefa(v: unknown): v is SubtarefaDoArquivo {
   return (
     isObj(v) &&
     isStr(v.id) &&
@@ -67,8 +78,10 @@ function validarSubtarefa(v: unknown): v is Subtarefa {
     isStrOuNull(v.concluidaEm) &&
     isStrOuNull(v.significado) &&
     isStrOuNull(v.exemplo) &&
-    isBool(v.aprendida) &&
+    (v.aprendida === undefined || isBool(v.aprendida)) &&
     isStrOuNull(v.vistaEm) &&
+    (v.intervaloDias === undefined || isNum(v.intervaloDias)) &&
+    (v.proximaRevisao === undefined || isStrOuNull(v.proximaRevisao)) &&
     isStr(v.criadoEm)
   );
 }
@@ -100,7 +113,7 @@ function validarEvento(v: unknown): v is EventoHistorico {
   );
 }
 
-function validarConfig(v: unknown): v is Config {
+function validarConfig(v: unknown): v is Omit<Config, 'blocosSemeados'> & Partial<Pick<Config, 'blocosSemeados'>> {
   return (
     isObj(v) &&
     isStr(v.horarioAcordar) &&
@@ -127,9 +140,15 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
   if (!Array.isArray(dados.subtarefas) || !dados.subtarefas.every(validarSubtarefa)) {
     return { ok: false, erro: 'Subtarefas inválidas no backup.' };
   }
-  const blocos: Bloco[] = dados.blocos.map((b) => ({ ...aparenciaPadrao(b.tipo), ...b }) as Bloco);
+  const blocos: Bloco[] = (dados.blocos as BlocoDoArquivo[]).map((b) => ({
+    ...aparenciaPadrao(b.tipo),
+    rotinaPadrao: false,
+    dataPadrao: false,
+    ...b,
+  }));
+  const subtarefas: Subtarefa[] = (dados.subtarefas as SubtarefaDoArquivo[]).map(converterSubtarefa);
   const idsBlocos = new Set(blocos.map((b) => b.id));
-  if (!(dados.subtarefas as Subtarefa[]).every((s) => idsBlocos.has(s.blocoId))) {
+  if (!subtarefas.every((s) => idsBlocos.has(s.blocoId))) {
     return { ok: false, erro: 'Há subtarefas apontando para blocos inexistentes.' };
   }
   if (dados.estadoDoDia !== null && dados.estadoDoDia !== undefined && !validarEstado(dados.estadoDoDia)) {
@@ -144,13 +163,25 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
       app: BACKUP_APP,
       versao: dados.versao,
       exportadoEm: isStr(dados.exportadoEm) ? dados.exportadoEm : '',
-      config: dados.config,
+      // Restaurar nunca recria os blocos iniciais.
+      config: { ...dados.config, blocosSemeados: true },
       blocos,
-      subtarefas: dados.subtarefas as Subtarefa[],
+      subtarefas,
       estadoDoDia: (dados.estadoDoDia as EstadoDoDia | undefined) ?? null,
       historico: dados.historico as EventoHistorico[],
     },
   };
+}
+
+/** Converte a subtarefa do arquivo para o formato atual (v1 → repetição espaçada). */
+function converterSubtarefa(s: SubtarefaDoArquivo): Subtarefa {
+  const { aprendida, ...resto } = s;
+  if (s.intervaloDias !== undefined && s.proximaRevisao !== undefined) {
+    return { ...resto, intervaloDias: s.intervaloDias, proximaRevisao: s.proximaRevisao };
+  }
+  if (s.vistaEm === null) return { ...resto, intervaloDias: 0, proximaRevisao: null };
+  const intervalo = aprendida ? 7 : 1;
+  return { ...resto, intervaloDias: intervalo, proximaRevisao: somarDias(s.vistaEm.slice(0, 10), intervalo) };
 }
 
 export function resumoDoBackup(b: Backup): string {

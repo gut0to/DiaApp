@@ -1,3 +1,4 @@
+import { responderPalavra, type Dificuldade } from './aprendizado';
 import { proximaVirada } from './dia';
 import {
   ADIAR_MINUTOS,
@@ -39,9 +40,9 @@ export interface EntradaGesto {
 /** Rótulo curto da ação de cada gesto, por tipo de bloco (usado na UI e nos botões). */
 export function rotuloDoGesto(gesto: Gesto, tipo: Bloco['tipo']): string {
   if (tipo === 'aprendizado') {
-    return { cima: 'Já aprendi', esquerda: 'Adiar 2 h', direita: 'Vi hoje', baixo: 'Pular hoje' }[gesto];
+    return { cima: 'Médio', esquerda: 'Difícil', direita: 'Fácil', baixo: 'Pular hoje' }[gesto];
   }
-  return { cima: 'Hoje', esquerda: 'Adiar 2 h', direita: 'Feito', baixo: 'Não hoje' }[gesto];
+  return { cima: 'Dinâmico', esquerda: 'Adiar 2 h', direita: 'Feito', baixo: 'Não hoje' }[gesto];
 }
 
 export function itemAtual(estado: EstadoDoDia, subtarefa: Subtarefa, bloco: Bloco): ItemDoDia {
@@ -49,11 +50,25 @@ export function itemAtual(estado: EstadoDoDia, subtarefa: Subtarefa, bloco: Bloc
     estado.itens[subtarefa.id] ?? {
       subtarefaId: subtarefa.id,
       status: 'pendente',
-      origem: bloco.tipo === 'aprendizado' ? 'aprendizado' : subtarefa.rotina ? 'rotina' : 'pontual',
+      origem:
+        bloco.tipo === 'aprendizado'
+          ? subtarefa.proximaRevisao === null
+            ? 'aprendizado'
+            : 'revisao'
+          : subtarefa.rotina
+            ? 'rotina'
+            : 'pontual',
       adiadoAte: null,
     }
   );
 }
+
+/** Palavra: cada gesto (menos ⬇️) é uma resposta da repetição espaçada (D35). */
+const DIFICULDADE_DO_GESTO: Record<Exclude<Gesto, 'baixo'>, Dificuldade> = {
+  direita: 'facil',
+  cima: 'medio',
+  esquerda: 'dificil',
+};
 
 function efeitoCancelarSeAdiado(item: ItemDoDia, subtarefa: Subtarefa): Efeito[] {
   if (item.status !== 'adiado') return [];
@@ -79,7 +94,13 @@ export function aplicarGesto({
   const efeitos: Efeito[] = [];
   const aprendizado = bloco.tipo === 'aprendizado';
 
-  if (gesto === 'esquerda') {
+  if (aprendizado && gesto !== 'baixo') {
+    const d = DIFICULDADE_DO_GESTO[gesto];
+    status = 'feito';
+    acao = d;
+    efeitos.push(...efeitoCancelarSeAdiado(antes, subtarefa));
+    novaSub = responderPalavra(subtarefa, d, estado.dia, agoraISO);
+  } else if (gesto === 'esquerda') {
     status = 'adiado';
     const volta = new Date(agora.getTime() + adiarMinutos * 60_000);
     adiadoAte = volta.toISOString();
@@ -92,16 +113,6 @@ export function aplicarGesto({
     status = 'naoHoje';
     acao = 'naoHoje';
     efeitos.push(...efeitoCancelarSeAdiado(antes, subtarefa));
-  } else if (aprendizado) {
-    status = 'feito';
-    efeitos.push(...efeitoCancelarSeAdiado(antes, subtarefa));
-    if (gesto === 'cima') {
-      acao = 'aprendida';
-      novaSub = { ...subtarefa, aprendida: true, vistaEm: agoraISO };
-    } else {
-      acao = 'visto';
-      novaSub = { ...subtarefa, vistaEm: agoraISO };
-    }
   } else if (gesto === 'cima') {
     status = 'hoje';
     acao = 'hoje';

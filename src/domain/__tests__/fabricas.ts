@@ -12,6 +12,8 @@ export function bloco(p: Partial<Bloco> = {}): Bloco {
     diasSemana: p.diasSemana ?? [],
     icone: p.icone ?? 'tag',
     cor: p.cor ?? 'verde',
+    rotinaPadrao: p.rotinaPadrao ?? false,
+    dataPadrao: p.dataPadrao ?? false,
     criadoEm: '2026-01-01T00:00:00.000Z',
   };
 }
@@ -27,8 +29,9 @@ export function sub(blocoId: string, p: Partial<Subtarefa> = {}): Subtarefa {
     concluidaEm: p.concluidaEm ?? null,
     significado: p.significado ?? null,
     exemplo: p.exemplo ?? null,
-    aprendida: p.aprendida ?? false,
     vistaEm: p.vistaEm ?? null,
+    intervaloDias: p.intervaloDias ?? 0,
+    proximaRevisao: p.proximaRevisao ?? null,
     criadoEm: '2026-01-01T00:00:00.000Z',
   };
 }

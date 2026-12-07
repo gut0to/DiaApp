@@ -5,12 +5,13 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SeletorData } from '@/components/Seletores';
-import { useTecladoAndroid } from '@/components/teclado';
+import { useTeclado } from '@/components/teclado';
 import { Botao, Texto, Vazio } from '@/components/ui';
 import type { Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
 import { useCards } from '@/state/cardsStore';
 import { espaco, fonte, raio, useCores } from '@/theme';
+import { plural, rotuloData } from '@/util/formato';
 
 export default function EditarSubtarefaTela() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,9 +22,11 @@ export default function EditarSubtarefaTela() {
   const insets = useSafeAreaInsets();
   const c = useCores();
   const [form, setForm] = useState<Subtarefa | undefined>(original);
+  /** null = ainda não mexeu na chave (vale o padrão). */
+  const [marcarData, setMarcarData] = useState<boolean | null>(null);
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const offsetY = useRef(0);
-  const { espacador, garantirVisivel } = useTecladoAndroid({
+  const { espacador, garantirVisivel } = useTeclado({
     rolarPara: (y) => rolagem.current?.scrollTo({ y, animated: true }),
     offset: () => offsetY.current,
   });
@@ -38,16 +41,19 @@ export default function EditarSubtarefaTela() {
   }
 
   const aprendizado = bloco.tipo === 'aprendizado';
+  const frase = bloco.tipo === 'frase';
+  // Data escondida por padrão (D33); ligada se já tem data ou se o bloco é de agenda.
+  const mostrarData = marcarData ?? (form.dataMarcada !== null || bloco.dataPadrao);
   const mudar = (p: Partial<Subtarefa>) => setForm({ ...form, ...p });
   const valido = form.texto.trim().length > 0;
 
   async function salvar() {
-    if (!form || !valido) return;
+    if (!form || !bloco || !valido) return;
     await useApp.getState().salvarSubtarefa({
       ...form,
       significado: form.significado?.trim() ? form.significado.trim() : null,
       exemplo: form.exemplo?.trim() ? form.exemplo.trim() : null,
-      dataMarcada: form.rotina ? null : form.dataMarcada,
+      dataMarcada: bloco.tipo !== 'tarefa' || form.rotina || !mostrarData ? null : form.dataMarcada,
     });
     if (original && form.blocoId !== original.blocoId) useCards.getState().soltarFrente(form.id);
     router.back();
@@ -74,7 +80,7 @@ export default function EditarSubtarefaTela() {
     <>
       <Stack.Screen
         options={{
-          title: aprendizado ? 'Palavra' : 'Subtarefa',
+          title: aprendizado ? 'Palavra' : frase ? 'Frase' : 'Subtarefa',
           headerLeft: () => <Botao titulo="Cancelar" variante="fantasma" compacto onPress={() => router.back()} />,
           headerRight: () => (
             <Botao titulo="Salvar" variante="fantasma" compacto disabled={!valido} onPress={() => void salvar()} />
@@ -91,14 +97,14 @@ export default function EditarSubtarefaTela() {
         contentContainerStyle={{ padding: espaco.l, paddingBottom: insets.bottom + 40, gap: espaco.l }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled">
-        <Campo rotulo={aprendizado ? 'Palavra' : 'O que fazer'}>
+        <Campo rotulo={aprendizado ? 'Palavra' : frase ? 'Frase' : 'O que fazer'}>
           <TextInput
             value={form.texto}
             onChangeText={(t) => mudar({ texto: t })}
             style={estiloCampo}
             placeholderTextColor={c.textoFraco}
             onFocus={garantirVisivel}
-            placeholder={aprendizado ? 'ex.: efêmero' : 'ex.: Ligar fornecedor'}
+            placeholder={aprendizado ? 'ex.: efêmero' : frase ? 'ex.: Um passo de cada vez.' : 'ex.: Ligar fornecedor'}
             multiline={!aprendizado}
             autoFocus={false}
           />
@@ -128,14 +134,23 @@ export default function EditarSubtarefaTela() {
                 multiline
               />
             </Campo>
-            <LinhaSwitch
-              titulo="Já aprendi"
-              descricao="Vai para o fim da rotação; pode voltar um dia."
-              valor={form.aprendida}
-              onChange={(v) => mudar({ aprendida: v })}
-            />
+            <View style={[estilos.switch, { backgroundColor: c.superficie }]}>
+              <Texto variante="legenda" suave style={{ flex: 1 }}>
+                {form.proximaRevisao
+                  ? `Volta ${rotuloData(form.proximaRevisao, hoje)} (intervalo de ${plural(form.intervaloDias, 'dia', 'dias')}).`
+                  : 'Palavra nova: entra entre as novas do dia. Depois, Fácil/Médio/Difícil decide quando volta.'}
+              </Texto>
+              {form.proximaRevisao ? (
+                <Botao
+                  titulo="Recomeçar"
+                  variante="fantasma"
+                  compacto
+                  onPress={() => mudar({ intervaloDias: 0, proximaRevisao: null, vistaEm: null })}
+                />
+              ) : null}
+            </View>
           </>
-        ) : (
+        ) : frase ? null : (
           <>
             <LinhaSwitch
               titulo="Rotina"
@@ -144,9 +159,20 @@ export default function EditarSubtarefaTela() {
               onChange={(v) => mudar({ rotina: v })}
             />
             {!form.rotina ? (
+              <LinhaSwitch
+                titulo="Marcar data"
+                descricao={mostrarData ? 'Só aparece a partir do dia escolhido' : 'Desligado, aparece todo dia até resolver'}
+                valor={mostrarData}
+                onChange={(v) => {
+                  setMarcarData(v);
+                  if (!v) mudar({ dataMarcada: null });
+                }}
+              />
+            ) : null}
+            {!form.rotina && mostrarData ? (
               <View style={{ marginHorizontal: -espaco.l, gap: espaco.s }}>
                 <Texto variante="legenda" suave peso="600" style={{ paddingHorizontal: espaco.l }}>
-                  APARECER A PARTIR DE
+                  Aparecer a partir de
                 </Texto>
                 <SeletorData valor={form.dataMarcada} hoje={hoje} onChange={(d) => mudar({ dataMarcada: d })} />
               </View>
@@ -157,7 +183,7 @@ export default function EditarSubtarefaTela() {
         {blocos.length > 1 ? (
           <View style={{ marginHorizontal: -espaco.l, gap: espaco.s }}>
             <Texto variante="legenda" suave peso="600" style={{ paddingHorizontal: espaco.l }}>
-              BLOCO
+              Bloco
             </Texto>
             <ScrollHorizontal
               horizontal
@@ -193,7 +219,7 @@ export default function EditarSubtarefaTela() {
           </View>
         ) : null}
 
-        <Botao titulo={aprendizado ? 'Apagar palavra' : 'Apagar subtarefa'} variante="perigo" onPress={apagar} style={{ marginTop: espaco.l }} />
+        <Botao titulo={aprendizado ? 'Apagar palavra' : frase ? 'Apagar frase' : 'Apagar subtarefa'} variante="perigo" onPress={apagar} style={{ marginTop: espaco.l }} />
         {espacador}
       </ScrollView>
     </>
@@ -204,7 +230,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <View style={{ gap: espaco.s }}>
       <Texto variante="legenda" suave peso="600">
-        {rotulo.toUpperCase()}
+        {rotulo}
       </Texto>
       {children}
     </View>
@@ -246,8 +272,8 @@ const estilos = StyleSheet.create({
     minHeight: 48,
   },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: raio.m,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,

@@ -165,7 +165,7 @@ function PromptDeTexto({ d }: { d: Extract<Dialogo, { tipo: 'texto' }> }) {
               </Texto>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => terminar(texto)} style={estilos.botao}>
-              <Texto peso="700">OK</Texto>
+              <Texto peso="600">OK</Texto>
             </Pressable>
           </View>
         </View>
@@ -188,7 +188,7 @@ const estilos = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: raio.s,
     paddingHorizontal: espaco.m,
-    paddingVertical: 10,
+    paddingVertical: 12,
     fontSize: fonte.corpo,
   },
   botoes: { flexDirection: 'row', justifyContent: 'flex-end', gap: espaco.s, marginTop: espaco.m },

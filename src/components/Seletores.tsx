@@ -153,7 +153,7 @@ export function SeletorData({
 }
 
 const estilos = StyleSheet.create({
-  linhaDias: { flexDirection: 'row', gap: 6 },
+  linhaDias: { flexDirection: 'row', gap: 8 },
   dia: {
     flex: 1,
     aspectRatio: 1,
@@ -167,7 +167,7 @@ const estilos = StyleSheet.create({
   contador: { flexDirection: 'row', alignItems: 'center', gap: espaco.xs },
   datas: { gap: espaco.s, paddingHorizontal: espaco.l },
   data: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: raio.m,
     borderCurve: 'continuous',
