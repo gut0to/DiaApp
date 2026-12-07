@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { horarioDeHoje, lerHorario, proximaVirada } from '@/domain/dia';
 import { itensEmHoje } from '@/domain/fila';
 import type { Config, Efeito, EstadoDoDia, Subtarefa } from '@/domain/types';
+import { agora } from '@/state/relogio';
 
 const ID_MANHA = 'manha';
 const ID_FIM_DA_TARDE = 'fimDaTarde';
@@ -66,7 +67,8 @@ async function cancelar(id: string): Promise<void> {
 }
 
 async function agendarEm(id: string, titulo: string, corpo: string, quando: Date, url: DestinoNotificacao) {
-  if (quando.getTime() <= Date.now()) return;
+  // Relógio do app (pode estar adiantado no modo dev), igual ao resto da lógica.
+  if (quando.getTime() <= agora().getTime()) return;
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
@@ -124,12 +126,16 @@ export async function executarEfeitos(
   }
 }
 
-/** Refaz todos os agendamentos a partir do estado atual (abrir app, virada, importar). */
+/**
+ * Refaz todos os agendamentos a partir do estado atual (abrir app, virada, importar, pular bloco).
+ * `ignorar`: subtarefas de blocos pulados hoje, que não voltam hoje.
+ */
 export async function sincronizarNotificacoes(
   estado: EstadoDoDia,
   subtarefas: Subtarefa[],
   config: Config,
   agora: Date,
+  ignorar: ReadonlySet<string> = new Set(),
 ): Promise<void> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -141,7 +147,7 @@ export async function sincronizarNotificacoes(
   const virada = proximaVirada(agora).getTime();
   const textos = new Map(subtarefas.map((s) => [s.id, s.texto]));
   for (const item of Object.values(estado.itens)) {
-    if (item.status !== 'adiado' || !item.adiadoAte) continue;
+    if (item.status !== 'adiado' || !item.adiadoAte || ignorar.has(item.subtarefaId)) continue;
     const t = new Date(item.adiadoAte).getTime();
     if (t > agora.getTime() && t < virada) {
       await agendarAdiado(item.subtarefaId, textos.get(item.subtarefaId) ?? 'Item adiado', item.adiadoAte);

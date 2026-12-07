@@ -119,6 +119,16 @@ export type Efeito =
 export const ADIAR_MINUTOS = 120;
 export const VIRADA_HORA = 3;
 
+/** Palavras novas por dia: inteiro de 0 a 50. */
+export function limitarPalavrasPorDia(n: number): number {
+  return Math.max(0, Math.min(50, Math.round(n)));
+}
+
+/** 'HH:mm' válido (00:00–23:59). */
+export function horarioValido(v: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+}
+
 export const CONFIG_PADRAO: Config = {
   horarioAcordar: '07:00',
   palavrasPorDia: 5,

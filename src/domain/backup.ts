@@ -1,6 +1,8 @@
 import { somarDias } from './dia';
 import {
   aparenciaPadrao,
+  horarioValido,
+  limitarPalavrasPorDia,
   type AcaoHistorico,
   type Bloco,
   type Config,
@@ -117,8 +119,10 @@ function validarConfig(v: unknown): v is Omit<Config, 'blocosSemeados'> & Partia
   return (
     isObj(v) &&
     isStr(v.horarioAcordar) &&
+    horarioValido(v.horarioAcordar) &&
     isNum(v.palavrasPorDia) &&
     isStr(v.horarioFimDaTarde) &&
+    horarioValido(v.horarioFimDaTarde) &&
     isBool(v.onboardingConcluido)
   );
 }
@@ -164,7 +168,7 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
       versao: dados.versao,
       exportadoEm: isStr(dados.exportadoEm) ? dados.exportadoEm : '',
       // Restaurar nunca recria os blocos iniciais.
-      config: { ...dados.config, blocosSemeados: true },
+      config: { ...dados.config, palavrasPorDia: limitarPalavrasPorDia(dados.config.palavrasPorDia), blocosSemeados: true },
       blocos,
       subtarefas,
       estadoDoDia: (dados.estadoDoDia as EstadoDoDia | undefined) ?? null,
@@ -173,15 +177,19 @@ export function validarBackup(dados: unknown): ResultadoValidacao {
   };
 }
 
+const DATA_ISO = /^\d{4}-\d{2}-\d{2}/;
+
 /** Converte a subtarefa do arquivo para o formato atual (v1 → repetição espaçada). */
 function converterSubtarefa(s: SubtarefaDoArquivo): Subtarefa {
   const { aprendida, ...resto } = s;
   if (s.intervaloDias !== undefined && s.proximaRevisao !== undefined) {
     return { ...resto, intervaloDias: s.intervaloDias, proximaRevisao: s.proximaRevisao };
   }
-  if (s.vistaEm === null) return { ...resto, intervaloDias: 0, proximaRevisao: null };
+  // Sem vistaEm, a palavra marcada "Já aprendi" no editor conta a partir de quando foi criada.
+  const base = s.vistaEm ?? (aprendida && DATA_ISO.test(s.criadoEm) ? s.criadoEm : null);
+  if (base === null) return { ...resto, intervaloDias: 0, proximaRevisao: null };
   const intervalo = aprendida ? 7 : 1;
-  return { ...resto, intervaloDias: intervalo, proximaRevisao: somarDias(s.vistaEm.slice(0, 10), intervalo) };
+  return { ...resto, intervaloDias: intervalo, proximaRevisao: somarDias(base.slice(0, 10), intervalo) };
 }
 
 export function resumoDoBackup(b: Backup): string {

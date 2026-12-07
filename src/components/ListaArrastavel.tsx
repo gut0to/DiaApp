@@ -170,7 +170,8 @@ function Linha({
     top: topo.get(),
     zIndex: ativo.get() ? 10 : 0,
     transform: [{ scale: withSpring(ativo.get() ? 1.03 : 1, MOLA) }],
-    shadowOpacity: withSpring(ativo.get() ? 0.18 : 0, MOLA),
+    // boxShadow vale nos dois sistemas; troca na hora (a escala já anima o "levantar").
+    boxShadow: ativo.get() ? '0px 6px 12px rgba(0, 0, 0, 0.18)' : 'none',
   }));
 
   const alca = (
@@ -189,9 +190,6 @@ const estilos = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    shadowColor: '#000',
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
   },
   alca: { paddingHorizontal: 16, height: '100%', justifyContent: 'center' },
 });

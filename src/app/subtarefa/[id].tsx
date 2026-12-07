@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SeletorData } from '@/components/Seletores';
 import { useTeclado } from '@/components/teclado';
 import { Botao, Texto, Vazio } from '@/components/ui';
+import { dataAoSalvar, marcarDataPorPadrao } from '@/domain/subtarefa';
 import type { Subtarefa } from '@/domain/types';
 import { useApp } from '@/state/appStore';
 import { useCards } from '@/state/cardsStore';
@@ -43,7 +44,7 @@ export default function EditarSubtarefaTela() {
   const aprendizado = bloco.tipo === 'aprendizado';
   const frase = bloco.tipo === 'frase';
   // Data escondida por padrão (D33); ligada se já tem data ou se o bloco é de agenda.
-  const mostrarData = marcarData ?? (form.dataMarcada !== null || bloco.dataPadrao);
+  const mostrarData = marcarData ?? marcarDataPorPadrao(bloco, form);
   const mudar = (p: Partial<Subtarefa>) => setForm({ ...form, ...p });
   const valido = form.texto.trim().length > 0;
 
@@ -53,7 +54,7 @@ export default function EditarSubtarefaTela() {
       ...form,
       significado: form.significado?.trim() ? form.significado.trim() : null,
       exemplo: form.exemplo?.trim() ? form.exemplo.trim() : null,
-      dataMarcada: bloco.tipo !== 'tarefa' || form.rotina || !mostrarData ? null : form.dataMarcada,
+      dataMarcada: dataAoSalvar(bloco, form, mostrarData),
     });
     if (original && form.blocoId !== original.blocoId) useCards.getState().soltarFrente(form.id);
     router.back();

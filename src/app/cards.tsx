@@ -223,10 +223,11 @@ function Frente({ card }: { card: CardDaFila }) {
       <Texto
         style={{
           fontSize: palavra ? 38 : card.subtarefa.texto.length > 60 ? 24 : 30,
-          fontWeight: palavra ? '700' : '600',
-          lineHeight: palavra ? 44 : card.subtarefa.texto.length > 60 ? 31 : 37,
+          fontWeight: '600',
+          lineHeight: palavra ? 44 : card.subtarefa.texto.length > 60 ? 32 : 36,
           textAlign: palavra ? 'center' : 'left',
-          letterSpacing: -0.3,
+          // Tracking negativo só no tamanho de display (a palavra).
+          letterSpacing: palavra ? -0.3 : 0,
         }}>
         {card.subtarefa.texto}
       </Texto>

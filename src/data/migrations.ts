@@ -88,6 +88,11 @@ const MIGRACOES: string[] = [
   UPDATE estado_do_dia SET origem = 'revisao'
     WHERE origem = 'aprendizado' AND subtarefa_id IN (SELECT id FROM subtarefas WHERE vista_em IS NOT NULL);
   `,
+  // v4: palavras marcadas "Já aprendi" no editor sem nunca terem sido vistas ficaram como novas no v3.
+  `
+  UPDATE subtarefas SET intervalo_dias = 7, proxima_revisao = date('now', 'localtime', '+7 day')
+    WHERE aprendida = 1 AND proxima_revisao IS NULL;
+  `,
 ];
 
 export async function migrar(db: SQLiteDatabase): Promise<void> {

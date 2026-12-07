@@ -3,16 +3,18 @@ import { create } from 'zustand';
 
 import { aplicarGesto, desmarcarFeitoNaListaHoje, marcarFeitoNaListaHoje } from '@/domain/acoes';
 import type { Backup } from '@/domain/backup';
-import { aplicarLado, efeitosInversos, passoDoResultado, type Passo } from '@/domain/desfazer';
+import { aplicarCamposDoGesto, aplicarLado, efeitosInversos, passoDoResultado, type Passo } from '@/domain/desfazer';
 import { diaLogico } from '@/domain/dia';
-import { alternarPulo, type BlocosPulados } from '@/domain/fila';
+import { alternarPulo, puladosDoDia, subtarefasPuladas, type BlocosPulados } from '@/domain/fila';
 import { ultimoFeitoDoDia } from '@/domain/historico';
 import { mover, ordemNoFim } from '@/domain/ordem';
 import { sementesQueFaltam } from '@/domain/sementes';
+import { novaSubtarefa } from '@/domain/subtarefa';
 import {
   aparenciaPadrao,
   ADIAR_MINUTOS,
   CONFIG_PADRAO,
+  limitarPalavrasPorDia,
   type Bloco,
   type Config,
   type EstadoDoDia,
@@ -29,7 +31,13 @@ import { configRepo } from '@/data/repos/configRepo';
 import { estadoRepo } from '@/data/repos/estadoRepo';
 import { historicoRepo } from '@/data/repos/historicoRepo';
 import { subtarefasRepo } from '@/data/repos/subtarefasRepo';
-import { agendarManha, executarEfeitos, reavaliarFimDaTarde, sincronizarNotificacoes } from '@/notifications';
+import {
+  agendarManha,
+  cancelarAdiado,
+  executarEfeitos,
+  reavaliarFimDaTarde,
+  sincronizarNotificacoes,
+} from '@/notifications';
 
 import { agora, minutosDeAdiar } from './relogio';
 
@@ -133,21 +141,7 @@ export const useApp = create<AppState>()((set, get) => {
       };
       novosBlocos.push(bloco);
       (semente.itens ?? []).forEach((texto, i) => {
-        novasSubs.push({
-          id: randomUUID(),
-          blocoId: bloco.id,
-          texto,
-          ordem: i + 1,
-          rotina: false,
-          dataMarcada: null,
-          concluidaEm: null,
-          significado: null,
-          exemplo: null,
-          vistaEm: null,
-          intervaloDias: 0,
-          proximaRevisao: null,
-          criadoEm,
-        });
+        novasSubs.push(novaSubtarefa({ id: randomUUID(), blocoId: bloco.id, texto, ordem: i + 1, criadoEm }));
       });
     }
     const novaConfig: Config = { ...config, blocosSemeados: true };
@@ -158,6 +152,26 @@ export const useApp = create<AppState>()((set, get) => {
       await configRepo.salvar(db, novaConfig);
     });
     set({ config: novaConfig, blocos: [...blocos, ...novosBlocos], subtarefas: [...subtarefas, ...novasSubs] });
+  }
+
+  /** Reagenda as notificações sem os adiados dos blocos pulados hoje. */
+  async function sincronizarComPulados(): Promise<void> {
+    const { estado, subtarefas, config, pulados } = get();
+    const ignorar = subtarefasPuladas(subtarefas, puladosDoDia(pulados, estado.dia));
+    await sincronizarNotificacoes(estado, subtarefas, config, agora(), ignorar);
+  }
+
+  /** Itens da lista Dinâmico com um marcar/desmarcar em andamento (toque duplo rápido). */
+  const alternando = new Set<string>();
+
+  async function umPorVez(subtarefaId: string, acao: () => Promise<void>): Promise<void> {
+    if (alternando.has(subtarefaId)) return;
+    alternando.add(subtarefaId);
+    try {
+      await acao();
+    } finally {
+      alternando.delete(subtarefaId);
+    }
   }
 
   let viradaEmAndamento: Promise<void> | null = null;
@@ -199,8 +213,7 @@ export const useApp = create<AppState>()((set, get) => {
         await semearSePreciso();
         await get().verificarVirada();
         set({ carregado: true });
-        const s = get();
-        await sincronizarNotificacoes(s.estado, s.subtarefas, s.config, agora());
+        await sincronizarComPulados();
       } catch (e) {
         set({ erro: e instanceof Error ? e.message : String(e), carregado: true });
       }
@@ -242,6 +255,7 @@ export const useApp = create<AppState>()((set, get) => {
     },
 
     async apagarBloco(id) {
+      const apagadas = get().subtarefas.filter((s) => s.blocoId === id);
       const db = await obterDb();
       await blocosRepo.apagar(db, id);
       set({
@@ -249,6 +263,7 @@ export const useApp = create<AppState>()((set, get) => {
         subtarefas: get().subtarefas.filter((s) => s.blocoId !== id),
       });
       await reconciliarEGravar();
+      for (const s of apagadas) await cancelarAdiado(s.id);
     },
 
     async moverBloco(id, destino) {
@@ -267,25 +282,20 @@ export const useApp = create<AppState>()((set, get) => {
       set({ pulados });
       const db = await obterDb();
       await configRepo.salvarPulados(db, pulados);
+      await sincronizarComPulados();
     },
 
     async criarSubtarefa(blocoId, campos) {
       const doBloco = get().subtarefas.filter((s) => s.blocoId === blocoId);
-      const sub: Subtarefa = {
+      const sub = novaSubtarefa({
+        ...campos,
         id: randomUUID(),
         blocoId,
         texto: textoLimpo(campos.texto),
         ordem: ordemNoFim(doBloco),
         rotina: campos.rotina ?? get().blocos.find((b) => b.id === blocoId)?.rotinaPadrao ?? false,
-        dataMarcada: campos.dataMarcada ?? null,
-        concluidaEm: null,
-        significado: campos.significado ?? null,
-        exemplo: campos.exemplo ?? null,
-        vistaEm: null,
-        intervaloDias: 0,
-        proximaRevisao: null,
         criadoEm: agora().toISOString(),
-      };
+      });
       const db = await obterDb();
       await subtarefasRepo.salvar(db, sub);
       set({ subtarefas: [...get().subtarefas, sub] });
@@ -312,6 +322,7 @@ export const useApp = create<AppState>()((set, get) => {
       await subtarefasRepo.apagar(db, id);
       set({ subtarefas: get().subtarefas.filter((s) => s.id !== id) });
       await reconciliarEGravar();
+      await cancelarAdiado(id);
     },
 
     async moverSubtarefa(blocoId, id, destino) {
@@ -338,21 +349,17 @@ export const useApp = create<AppState>()((set, get) => {
         const chave = textoLimpo(p.texto).toLocaleLowerCase('pt-BR');
         if (!chave || existentes.has(chave)) continue;
         existentes.add(chave);
-        novas.push({
-          id: randomUUID(),
-          blocoId,
-          texto: textoLimpo(p.texto),
-          ordem: ordem++,
-          rotina: false,
-          dataMarcada: null,
-          concluidaEm: null,
-          significado: p.significado,
-          exemplo: p.exemplo,
-          vistaEm: null,
-          intervaloDias: 0,
-          proximaRevisao: null,
-          criadoEm,
-        });
+        novas.push(
+          novaSubtarefa({
+            id: randomUUID(),
+            blocoId,
+            texto: textoLimpo(p.texto),
+            ordem: ordem++,
+            significado: p.significado,
+            exemplo: p.exemplo,
+            criadoEm,
+          }),
+        );
       }
       if (novas.length > 0) {
         const db = await obterDb();
@@ -393,11 +400,12 @@ export const useApp = create<AppState>()((set, get) => {
     async aplicarPasso(passo, lado) {
       const now = agora();
       const estado = aplicarLado(get().estado, passo, lado);
-      const sub = passo[lado].subtarefa;
+      const atual = get().subtarefas.find((s) => s.id === passo[lado].subtarefa.id);
+      const sub = atual ? aplicarCamposDoGesto(atual, passo[lado].subtarefa) : null;
       const db = await obterDb();
       await db.withTransactionAsync(async () => {
         await estadoRepo.salvarItem(db, estado.dia, passo[lado].item);
-        if (get().subtarefas.some((s) => s.id === sub.id)) await subtarefasRepo.salvar(db, sub);
+        if (sub) await subtarefasRepo.salvar(db, sub);
         if (passo.evento) {
           if (lado === 'antes') await historicoRepo.apagar(db, passo.evento.id);
           else await historicoRepo.salvar(db, passo.evento);
@@ -406,21 +414,22 @@ export const useApp = create<AppState>()((set, get) => {
       const evento = passo.evento;
       const semEvento = get().eventosDoDia.filter((e) => e.id !== evento?.id);
       set({ estado, eventosDoDia: lado === 'depois' && evento ? [...semEvento, evento] : semEvento });
-      if (get().subtarefas.some((s) => s.id === sub.id)) trocarSubtarefa(sub);
+      if (sub) trocarSubtarefa(sub);
       const efeitos = lado === 'antes' ? efeitosInversos(passo.efeitos, now) : passo.efeitos;
       await executarEfeitos(efeitos, { estado, config: get().config, agora: now });
     },
 
-    async marcarFeitoHoje(subtarefaId) {
-      const achado = acharSubEBloco(subtarefaId);
-      if (!achado) return;
-      const now = agora();
-      const r = marcarFeitoNaListaHoje({
-        estado: get().estado,
-        subtarefa: achado.sub,
-        bloco: achado.bloco,
-        agora: now,
-        eventoId: randomUUID(),
+    marcarFeitoHoje(subtarefaId) {
+      return umPorVez(subtarefaId, async () => {
+        const achado = acharSubEBloco(subtarefaId);
+        if (!achado || get().estado.itens[subtarefaId]?.status !== 'hoje') return;
+        const now = agora();
+        const r = marcarFeitoNaListaHoje({
+          estado: get().estado,
+          subtarefa: achado.sub,
+          bloco: achado.bloco,
+          agora: now,
+          eventoId: randomUUID(),
       });
       const db = await obterDb();
       await db.withTransactionAsync(async () => {
@@ -431,25 +440,28 @@ export const useApp = create<AppState>()((set, get) => {
       set({ estado: r.estado, eventosDoDia: r.evento ? [...get().eventosDoDia, r.evento] : get().eventosDoDia });
       trocarSubtarefa(r.subtarefa);
       await executarEfeitos(r.efeitos, { estado: r.estado, config: get().config, agora: now });
+      });
     },
 
-    async desmarcarFeitoHoje(subtarefaId) {
-      const achado = acharSubEBloco(subtarefaId);
-      if (!achado) return;
-      const now = agora();
-      const { estado, eventosDoDia } = get();
-      const r = desmarcarFeitoNaListaHoje(estado, achado.sub);
-      const evento = ultimoFeitoDoDia(eventosDoDia, subtarefaId, estado.dia);
-      const db = await obterDb();
-      await db.withTransactionAsync(async () => {
-        const item = r.estado.itens[subtarefaId];
-        if (item) await estadoRepo.salvarItem(db, r.estado.dia, item);
-        await subtarefasRepo.salvar(db, r.subtarefa);
-        if (evento) await historicoRepo.apagar(db, evento.id);
+    desmarcarFeitoHoje(subtarefaId) {
+      return umPorVez(subtarefaId, async () => {
+        const achado = acharSubEBloco(subtarefaId);
+        if (!achado) return;
+        const now = agora();
+        const { estado, eventosDoDia } = get();
+        const r = desmarcarFeitoNaListaHoje(estado, achado.sub);
+        const evento = ultimoFeitoDoDia(eventosDoDia, subtarefaId, estado.dia);
+        const db = await obterDb();
+        await db.withTransactionAsync(async () => {
+          const item = r.estado.itens[subtarefaId];
+          if (item) await estadoRepo.salvarItem(db, r.estado.dia, item);
+          await subtarefasRepo.salvar(db, r.subtarefa);
+          if (evento) await historicoRepo.apagar(db, evento.id);
       });
       set({ estado: r.estado, eventosDoDia: eventosDoDia.filter((e) => e.id !== evento?.id) });
       trocarSubtarefa(r.subtarefa);
       await executarEfeitos(r.efeitos, { estado: r.estado, config: get().config, agora: now });
+      });
     },
 
     async salvarConfig(parcial) {
@@ -457,7 +469,7 @@ export const useApp = create<AppState>()((set, get) => {
       const config: Config = {
         ...anterior,
         ...parcial,
-        palavrasPorDia: Math.max(0, Math.min(50, Math.round(parcial.palavrasPorDia ?? anterior.palavrasPorDia))),
+        palavrasPorDia: limitarPalavrasPorDia(parcial.palavrasPorDia ?? anterior.palavrasPorDia),
       };
       const db = await obterDb();
       await configRepo.salvar(db, config);
@@ -483,8 +495,11 @@ export const useApp = create<AppState>()((set, get) => {
       const db = await obterDb();
       await restaurarBackup(db, backup);
       // Não volta para carregado:false: isso desmontaria a navegação no meio da tela de config.
-      set({ estado: ESTADO_VAZIO });
+      set({ estado: ESTADO_VAZIO, erro: null });
       await get().iniciar();
+      // iniciar() guarda o erro em vez de lançar; aqui ele precisa chegar à tela de configurações.
+      const erro = get().erro;
+      if (erro) throw new Error(erro);
     },
   };
 });

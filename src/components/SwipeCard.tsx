@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -66,6 +66,19 @@ export function SwipeCard({
   const passou = useSharedValue<Gesto | null>(null);
   const giro = useSharedValue(0);
   const [virado, setVirado] = useState(false);
+  const seguranca = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const desabilitadoRef = useRef(desabilitado);
+  useEffect(() => {
+    desabilitadoRef.current = desabilitado;
+  }, [desabilitado]);
+
+  // O card troca de key a cada decisão: ao desmontar, a rede de segurança não pode mais disparar.
+  useEffect(
+    () => () => {
+      if (seguranca.current) clearTimeout(seguranca.current);
+    },
+    [],
+  );
 
   function concluir(gesto: Gesto) {
     void Haptics.notificationAsync(
@@ -73,12 +86,19 @@ export function SwipeCard({
     );
     onDecidir(gesto);
     // Rede de segurança: se a decisão não trocar o card (falhou ou o mesmo card continua
-    // na frente), ele volta ao centro em vez de ficar preso fora da tela.
-    setTimeout(() => {
+    // na frente), ele volta ao centro em vez de ficar preso fora da tela. Enquanto a decisão
+    // ainda está gravando (`desabilitado`), espera mais um pouco antes de devolver.
+    if (seguranca.current) clearTimeout(seguranca.current);
+    const devolver = () => {
+      if (desabilitadoRef.current) {
+        seguranca.current = setTimeout(devolver, 300);
+        return;
+      }
       tx.set(withSpring(0));
       ty.set(withSpring(0));
       passou.set(null);
-    }, 700);
+    };
+    seguranca.current = setTimeout(devolver, 700);
   }
 
   function editar() {
@@ -181,7 +201,11 @@ export function SwipeCard({
     opacity: giro.get() >= 0.5 ? 1 : 0,
   }));
 
-  const faceBase = [estilos.face, { backgroundColor: c.superficie, shadowOpacity: c.sombra === 'rgba(0, 0, 0, 0)' ? 0 : 0.1 }];
+  // boxShadow funciona no iOS e no Android (os props shadow* são só do iOS).
+  const faceBase = [
+    estilos.face,
+    { backgroundColor: c.superficie, boxShadow: c.sombra === 'rgba(0, 0, 0, 0)' ? 'none' : '0px 10px 24px rgba(0, 0, 0, 0.1)' },
+  ];
 
   return (
     <GestureDetector gesture={gesto}>
@@ -257,10 +281,6 @@ const estilos = StyleSheet.create({
     borderRadius: raio.card,
     borderCurve: 'continuous',
     backfaceVisibility: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
   },
   verso: {},
   conteudo: { flex: 1, padding: 28, justifyContent: 'center' },

@@ -116,7 +116,8 @@ export function reconciliarDia(
 
     if (bloco.tipo === 'aprendizado') {
       if (ehPalavra(item.origem)) itens[sub.id] = item;
-      else if (item.status !== 'pendente') itens[sub.id] = { ...item, origem: 'aprendizado' };
+      // Já decidida hoje como tarefa: vira palavra "revisão" para não gastar a cota de novas.
+      else if (item.status !== 'pendente') itens[sub.id] = { ...item, origem: 'revisao' };
       continue;
     }
 
