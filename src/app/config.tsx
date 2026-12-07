@@ -167,12 +167,12 @@ export default function ConfigTela() {
 
       <Secao titulo="PALAVRAS">
         <LinhaSecao
-          titulo="Palavras por dia"
+          titulo="Palavras novas por dia"
           ultima={false}
           direita={
             <Contador
               valor={String(config.palavrasPorDia)}
-              rotulo="palavras por dia"
+              rotulo="palavras novas por dia (as revisões entram todas)"
               onMenos={() => void useApp.getState().salvarConfig({ palavrasPorDia: config.palavrasPorDia - 1 })}
               onMais={() => void useApp.getState().salvarConfig({ palavrasPorDia: config.palavrasPorDia + 1 })}
             />

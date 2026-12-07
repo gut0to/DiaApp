@@ -14,7 +14,8 @@ const GRUPO_ORIGEM: Record<Origem, number> = {
   sobra: 1,
   pontual: 2,
   naoHojeOntem: 3,
-  aprendizado: 4,
+  revisao: 4,
+  aprendizado: 5,
 };
 
 /** Blocos que o usuário pulou num dia ("Pular bloco hoje"). Amanhã voltam normais. */

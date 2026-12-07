@@ -15,6 +15,9 @@ const ACAO: Record<AcaoHistorico, { rotulo: string; icone: NomeIcone; cor: (c: C
   hoje: { rotulo: 'pro Dinâmico', icone: 'arrow.up', cor: (c) => c.acoes.cima },
   adiado: { rotulo: 'adiado', icone: 'clock', cor: (c) => c.acoes.esquerda },
   naoHoje: { rotulo: 'não hoje', icone: 'arrow.down', cor: (c) => c.acoes.baixo },
+  facil: { rotulo: 'fácil', icone: 'hand.thumbsup', cor: (c) => c.acoes.direita },
+  medio: { rotulo: 'médio', icone: 'equal.circle', cor: (c) => c.acoes.cima },
+  dificil: { rotulo: 'difícil', icone: 'exclamationmark.circle', cor: (c) => c.acoes.esquerda },
   visto: { rotulo: 'vi hoje', icone: 'book', cor: (c) => c.acoes.direita },
   aprendida: { rotulo: 'já aprendi', icone: 'graduationcap', cor: (c) => c.acoes.cima },
 };
