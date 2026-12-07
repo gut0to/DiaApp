@@ -9,6 +9,7 @@ import { alternarPulo, puladosDoDia, subtarefasPuladas, type BlocosPulados } fro
 import { ultimoFeitoDoDia } from '@/domain/historico';
 import { mover, ordemNoFim } from '@/domain/ordem';
 import { sementesQueFaltam } from '@/domain/sementes';
+import { novaSubtarefa } from '@/domain/subtarefa';
 import {
   aparenciaPadrao,
   ADIAR_MINUTOS,
@@ -140,21 +141,7 @@ export const useApp = create<AppState>()((set, get) => {
       };
       novosBlocos.push(bloco);
       (semente.itens ?? []).forEach((texto, i) => {
-        novasSubs.push({
-          id: randomUUID(),
-          blocoId: bloco.id,
-          texto,
-          ordem: i + 1,
-          rotina: false,
-          dataMarcada: null,
-          concluidaEm: null,
-          significado: null,
-          exemplo: null,
-          vistaEm: null,
-          intervaloDias: 0,
-          proximaRevisao: null,
-          criadoEm,
-        });
+        novasSubs.push(novaSubtarefa({ id: randomUUID(), blocoId: bloco.id, texto, ordem: i + 1, criadoEm }));
       });
     }
     const novaConfig: Config = { ...config, blocosSemeados: true };
@@ -300,21 +287,15 @@ export const useApp = create<AppState>()((set, get) => {
 
     async criarSubtarefa(blocoId, campos) {
       const doBloco = get().subtarefas.filter((s) => s.blocoId === blocoId);
-      const sub: Subtarefa = {
+      const sub = novaSubtarefa({
+        ...campos,
         id: randomUUID(),
         blocoId,
         texto: textoLimpo(campos.texto),
         ordem: ordemNoFim(doBloco),
         rotina: campos.rotina ?? get().blocos.find((b) => b.id === blocoId)?.rotinaPadrao ?? false,
-        dataMarcada: campos.dataMarcada ?? null,
-        concluidaEm: null,
-        significado: campos.significado ?? null,
-        exemplo: campos.exemplo ?? null,
-        vistaEm: null,
-        intervaloDias: 0,
-        proximaRevisao: null,
         criadoEm: agora().toISOString(),
-      };
+      });
       const db = await obterDb();
       await subtarefasRepo.salvar(db, sub);
       set({ subtarefas: [...get().subtarefas, sub] });
@@ -368,21 +349,17 @@ export const useApp = create<AppState>()((set, get) => {
         const chave = textoLimpo(p.texto).toLocaleLowerCase('pt-BR');
         if (!chave || existentes.has(chave)) continue;
         existentes.add(chave);
-        novas.push({
-          id: randomUUID(),
-          blocoId,
-          texto: textoLimpo(p.texto),
-          ordem: ordem++,
-          rotina: false,
-          dataMarcada: null,
-          concluidaEm: null,
-          significado: p.significado,
-          exemplo: p.exemplo,
-          vistaEm: null,
-          intervaloDias: 0,
-          proximaRevisao: null,
-          criadoEm,
-        });
+        novas.push(
+          novaSubtarefa({
+            id: randomUUID(),
+            blocoId,
+            texto: textoLimpo(p.texto),
+            ordem: ordem++,
+            significado: p.significado,
+            exemplo: p.exemplo,
+            criadoEm,
+          }),
+        );
       }
       if (novas.length > 0) {
         const db = await obterDb();
