@@ -29,14 +29,6 @@ export function registrarPasso(pilhas: Pilhas, passo: Passo): Pilhas {
   return { desfazer: [...pilhas.desfazer, passo], refazer: [] };
 }
 
-export function podeDesfazer(p: Pilhas): boolean {
-  return p.desfazer.length > 0;
-}
-
-export function podeRefazer(p: Pilhas): boolean {
-  return p.refazer.length > 0;
-}
-
 /** Tira o último passo de desfazer e o move para refazer. */
 export function desfazer(pilhas: Pilhas): { pilhas: Pilhas; passo: Passo } | null {
   const passo = pilhas.desfazer[pilhas.desfazer.length - 1];
