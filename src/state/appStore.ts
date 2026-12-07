@@ -29,7 +29,13 @@ import { configRepo } from '@/data/repos/configRepo';
 import { estadoRepo } from '@/data/repos/estadoRepo';
 import { historicoRepo } from '@/data/repos/historicoRepo';
 import { subtarefasRepo } from '@/data/repos/subtarefasRepo';
-import { agendarManha, executarEfeitos, reavaliarFimDaTarde, sincronizarNotificacoes } from '@/notifications';
+import {
+  agendarManha,
+  cancelarAdiado,
+  executarEfeitos,
+  reavaliarFimDaTarde,
+  sincronizarNotificacoes,
+} from '@/notifications';
 
 import { agora, minutosDeAdiar } from './relogio';
 
@@ -248,6 +254,7 @@ export const useApp = create<AppState>()((set, get) => {
     },
 
     async apagarBloco(id) {
+      const apagadas = get().subtarefas.filter((s) => s.blocoId === id);
       const db = await obterDb();
       await blocosRepo.apagar(db, id);
       set({
@@ -255,6 +262,7 @@ export const useApp = create<AppState>()((set, get) => {
         subtarefas: get().subtarefas.filter((s) => s.blocoId !== id),
       });
       await reconciliarEGravar();
+      for (const s of apagadas) await cancelarAdiado(s.id);
     },
 
     async moverBloco(id, destino) {
@@ -319,6 +327,7 @@ export const useApp = create<AppState>()((set, get) => {
       await subtarefasRepo.apagar(db, id);
       set({ subtarefas: get().subtarefas.filter((s) => s.id !== id) });
       await reconciliarEGravar();
+      await cancelarAdiado(id);
     },
 
     async moverSubtarefa(blocoId, id, destino) {
